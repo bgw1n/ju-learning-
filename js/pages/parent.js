@@ -80,6 +80,7 @@
 
     /* practice next */
     const need = plist.filter(p => p.n - p.ok > 0).sort((a, b) => (b.n - b.ok) / b.n - (a.n - a.ok) / a.n || (b.n - b.ok) - (a.n - a.ok)).slice(0, 6);
+    practiceWords = need;
     const pr = document.getElementById('practice');
     if (!need.length) {
       pr.replaceChildren(h('p', { class: 'lead' }, rs.length ? 'No tricky words right now. Great work!' : 'Play a game or take the test to see which words to practice.'));
@@ -127,6 +128,7 @@
     document.getElementById('stickernote').textContent = 'Stickers earned so far: ' + count;
     await renderMath();
     await renderReading();
+    if (dashReady) await refreshHome();
   }
   async function renderReading() {
     const box = document.getElementById('reading-julianna');
@@ -411,18 +413,232 @@
   })();
 
 
-  /* ---------- profile switch (Julianna / Dorian / Family) ---------- */
+  /* ---------- profile switch and tile home (Plan D, release 1) ---------- */
   const VIEWS = ['julianna', 'dorian', 'family'];
+  const TILES = {
+    julianna: [
+      { id: 'today', icon: '\u2600\uFE0F', name: 'Today' },
+      { id: 'week', icon: '\uD83D\uDCC5', name: 'This week' },
+      { id: 'skills', icon: '\uD83D\uDFE9', name: 'Skills grid' },
+      { id: 'fixit', icon: '\uD83D\uDD27', name: 'Fix-it list' },
+      { id: 'tokens', icon: '\uD83E\uDE99', name: 'Tokens' },
+      { id: 'words', icon: '\uD83D\uDD24', name: 'Words & games' },
+      { id: 'money', icon: '\uD83D\uDCB5', name: 'Money lessons' },
+      { id: 'reports', icon: '\uD83D\uDDA8\uFE0F', name: 'Reports & print' },
+      { id: 'settings', icon: '\u2699\uFE0F', name: 'Settings' }
+    ],
+    dorian: null,
+    family: [
+      { id: 'money', icon: '\uD83D\uDCB5', name: 'Money lessons' },
+      { id: 'settings', icon: '\u2699\uFE0F', name: 'Settings' }
+    ]
+  };
+  TILES.dorian = TILES.julianna;
+  let profile = 'julianna', tile = null, dashReady = false, practiceWords = [];
+  function tileList() { return TILES[profile] || TILES.julianna; }
+  function writeUrl() {
+    const q = new URLSearchParams();
+    if (profile !== 'julianna') q.set('p', profile);
+    if (tile) q.set('t', tile);
+    const s = q.toString();
+    try { history.replaceState(null, '', s ? '?' + s : location.pathname); } catch (e) { /* not important */ }
+  }
+  function applyTiles() {
+    const list = tileList();
+    if (tile && !list.some(t => t.id === tile)) tile = null;
+    const onHome = !tile;
+    document.getElementById('dash-home').hidden = !onHome;
+    document.getElementById('dash-sub').hidden = onHome;
+    document.querySelectorAll('[data-sec]').forEach(el => {
+      const secs = el.dataset.sec.split(/\s+/);
+      el.classList.toggle('tile-off', onHome || secs.indexOf(tile) < 0);
+    });
+    const jumpBtn = document.getElementById('tile-jump');
+    const jumpList = document.getElementById('tile-jump-list');
+    const cur = list.filter(t => t.id === tile)[0];
+    if (jumpBtn) jumpBtn.textContent = cur ? cur.icon + ' ' + cur.name : 'Jump';
+    if (jumpList) {
+      jumpList.replaceChildren(...list.map(t => h('li', {
+        role: 'option', 'data-jump-tile': t.id, 'aria-selected': t.id === tile ? 'true' : 'false',
+        onclick: () => { jumpList.hidden = true; jumpBtn.setAttribute('aria-expanded', 'false'); openTile(t.id); }
+      }, t.icon + ' ' + t.name)));
+    }
+    writeUrl();
+  }
+  function openTile(id) {
+    tile = tileList().some(t => t.id === id) ? id : null;
+    applyTiles();
+  }
   function showView(id) {
     if (VIEWS.indexOf(id) === -1) id = 'julianna';
+    profile = id;
+    tile = null;
     VIEWS.forEach(v => {
       document.getElementById('view-' + v).hidden = v !== id;
       document.getElementById('sw-' + v).setAttribute('aria-pressed', v === id ? 'true' : 'false');
-      document.getElementById('jump-' + v).hidden = v !== id;       // the Jump to row sits right under the switch
+      const jump = document.getElementById('jump-' + v);
+      if (jump) jump.hidden = true;
     });
-    try { history.replaceState(null, '', id === 'julianna' ? location.pathname : '?p=' + id); } catch (e) { /* not important */ }
+    applyTiles();
+    if (dashReady) refreshHome();
   }
   VIEWS.forEach(v => document.getElementById('sw-' + v).addEventListener('click', () => showView(v)));
+  document.getElementById('tile-back').addEventListener('click', () => { tile = null; applyTiles(); });
+  document.getElementById('tile-jump').addEventListener('click', () => {
+    const list = document.getElementById('tile-jump-list');
+    const willOpen = list.hidden;
+    list.hidden = !willOpen;
+    document.getElementById('tile-jump').setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  });
+  document.getElementById('tile-grid').addEventListener('click', e => {
+    const b = e.target.closest('[data-open-tile]');
+    if (b) openTile(b.dataset.openTile);
+  });
+  document.getElementById('today-extra').addEventListener('click', async e => {
+    if (e.target.closest('#open-next-stop')) { await JU.daily.openNext(); await refreshHome(); }
+    if (e.target.closest('#open-free-play')) { await JU.daily.openFreePlay(); await refreshHome(); }
+  });
+  document.getElementById('tokens-panel').addEventListener('click', async e => {
+    if (!e.target.closest('#mark-given')) return;
+    await JU.daily.markGiven();
+    await refreshHome();
+  });
+  document.getElementById('reports-extra').addEventListener('click', async e => {
+    if (e.target.closest('#print-week')) window.print();
+    if (e.target.closest('#kinder-export')) await exportKinderCsv();
+  });
+  JU.parentTiles = { open: openTile, home: () => { tile = null; applyTiles(); }, id: () => tile || '' };
+
+  function backupLine(iso) {
+    if (!iso) return 'Backup: not yet';
+    const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+    if (days <= 0) return 'Backup: today';
+    if (days === 1) return 'Backup: 1 day ago';
+    return 'Backup: ' + days + ' days ago';
+  }
+  function coinCells(n) {
+    const cells = [];
+    const filled = Math.max(0, Math.min(100, n));
+    for (let i = 0; i < 100; i++) cells.push(h('span', { class: 'coin-cell' + (i < filled ? ' on' : '') }));
+    return h('div', { class: 'coin-grid', 'data-coin-grid': String(filled) }, cells);
+  }
+  async function exportKinderCsv() {
+    const plan = await JU.daily.load();
+    const lines = ['date,stop,activity,done,right,total,tokens'];
+    Object.keys(plan.days).sort().forEach(date => {
+      (plan.days[date].stops || []).forEach(s => lines.push([date, s.id, s.activity, s.done ? 'yes' : 'no', s.right, s.total, s.tokens].join(',')));
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: 'dorian-map.csv' });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  async function refreshHome() {
+    const D = JU.daily;
+    let plan = { days: {}, ledger: [] };
+    try { await D.ensureToday(); plan = await D.load(); } catch (e) { /* tiles still show */ }
+    const today = D.dateKey();
+    const day = plan.days[today];
+    const tot = D.totals(plan, today);
+    const spots = day ? D.weakSpots((await JU.storage.profile('dorian').getKinder()).answers || []) : [];
+    const last = await JU.storage.getLastBackup();
+    const counts = await JU.storage.counts();
+    const flags = {
+      julianna: counts.julianna.flags,
+      dorian: counts.dorian.flags,
+      family: counts.family.flags
+    };
+    const status = {};
+    if (profile === 'dorian') {
+      const done = day ? D.doneCount(day) : 0;
+      status.today = 'Map: ' + done + ' of 5 stops';
+      status.week = D.daysThisWeek(plan, today) + ' of 6 days, streak ' + D.streak(plan, today);
+      status.skills = 'Next release';
+      status.fixit = spots.length ? spots.length + ' to practice' : 'None yet';
+      status.tokens = tot.pending + ' to hand out';
+      status.words = 'Kindergarten games';
+      status.money = counts.dorian.money.done + ' activities done';
+      status.reports = 'Weekly summary';
+      status.settings = backupLine(last);
+    } else if (profile === 'family') {
+      const lessons = await JU.money.load();
+      status.money = counts.family.lessonsDone + ' of ' + lessons.length + ' lessons done';
+      status.settings = backupLine(last);
+    } else {
+      const rs = await JU.storage.getResults();
+      const weekDays = {};
+      const start = D.weekStrip(plan, today)[0];
+      rs.forEach(r => { const d = JU.ui.localDate(r.ts); if (start && d >= start.date && d <= today) weekDays[d] = true; });
+      const tests = new Set(rs.filter(r => r.type === 'test').map(r => r.session)).size;
+      status.today = flags.julianna ? flags.julianna + (flags.julianna === 1 ? ' flag' : ' flags') : 'No flags';
+      status.week = Object.keys(weekDays).length + ' days with scores';
+      status.skills = 'Next release';
+      status.fixit = practiceWords.length ? practiceWords.length + ' to practice' : 'None yet';
+      status.tokens = tot.pending + ' to hand out';
+      status.words = 'Spelling, math, reading';
+      status.money = counts.julianna.money.done + ' activities done';
+      status.reports = tests + (tests === 1 ? ' test result' : ' test results');
+      status.settings = backupLine(last);
+    }
+    const work = document.getElementById('work-next');
+    if (profile === 'family') {
+      work.hidden = true;
+      work.replaceChildren();
+    } else if (profile === 'dorian') {
+      work.hidden = false;
+      const rows = spots.slice(0, 3);
+      work.replaceChildren(h('div', { class: 'work-kicker' }, 'Work on this next'),
+        rows.length ? h('div', { class: 'work-row' }, rows.map((s, i) => h('button', { type: 'button', class: 'work-chip' + (i < 2 ? ' is-hot' : ''), onclick: () => openTile('fixit') }, (i + 1) + ' ' + s.label))) : h('p', null, 'Nothing to fix yet. He has not missed the same thing twice lately.'));
+    } else {
+      work.hidden = false;
+      work.replaceChildren(h('div', { class: 'work-kicker' }, 'Work on this next'),
+        practiceWords.length ? h('div', { class: 'work-row' }, practiceWords.slice(0, 3).map((p, i) => h('button', { type: 'button', class: 'work-chip' + (i < 2 ? ' is-hot' : ''), onclick: () => openTile('fixit') }, (i + 1) + ' ' + p.word))) : h('p', null, 'Nothing tricky yet.'));
+    }
+    document.getElementById('tile-grid').replaceChildren(...tileList().map(t => h('button', {
+      type: 'button', class: 'home-tile', 'data-open-tile': t.id, 'data-tile-status': status[t.id] || ''
+    }, h('span', { class: 'home-tile-icon', 'aria-hidden': 'true' }, t.icon), h('span', { class: 'home-tile-name' }, t.name), h('span', { class: 'home-tile-status' }, status[t.id] || ''))));
+
+    const done = day ? D.doneCount(day) : 0;
+    document.getElementById('today-extra').replaceChildren(
+      profile === 'dorian' ? h('div', null,
+        h('h2', null, 'Today'),
+        h('p', { class: 'tile-stat', 'data-map-status': '' }, 'Map: ' + done + ' of 5 stops'),
+        h('p', null, 'Needs you: ' + (flags.dorian || 0) + (flags.dorian === 1 ? ' flag' : ' flags')),
+        h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'btn', id: 'open-next-stop' }, 'Open next stop'),
+          h('button', { type: 'button', class: 'btn', id: 'open-free-play', 'data-free': day && day.freePlay ? '1' : '0' }, day && day.freePlay ? 'Free play is open' : 'Open free play'))) :
+      profile === 'julianna' ? h('div', null, h('h2', null, 'Today'), h('p', null, status.today)) :
+      h('div', null, h('h2', null, 'Today')));
+    document.getElementById('week-extra').replaceChildren(
+      profile === 'dorian' ? h('div', null,
+        h('h2', null, 'This week'),
+        h('div', { class: 'week-strip', 'data-week-strip': '' }, D.weekStrip(plan, today).map(x => h('div', { class: 'week-day' + (x.today ? ' is-today' : '') }, h('span', { class: 'week-mark' }, x.v), h('span', { class: 'week-name' }, x.d)))),
+        h('p', { 'data-streak': String(D.streak(plan, today)) }, 'Streak: ' + D.streak(plan, today) + (D.streak(plan, today) === 1 ? ' day' : ' days'))) :
+      h('div', null, h('h2', null, 'This week'), h('p', null, status.week || '')));
+    document.getElementById('skills-panel').replaceChildren(
+      h('h2', null, 'Skills grid'),
+      h('p', null, 'The skills-by-day grid is in the next release. Work on this next, on the home screen, ranks missed first tries.'));
+    document.getElementById('fixit-extra').replaceChildren(
+      h('h2', null, 'Fix-it list'),
+      profile === 'dorian' ? (spots.length ? h('ol', { class: 'fix-list' }, spots.slice(0, 6).map(s => h('li', null, h('strong', null, s.label), h('div', { class: 'note' }, 'Missed ' + s.misses + ' on the first try. ' + s.advice)))) : h('p', null, 'No weak spot yet. Fix-it will be a challenge in a game he is good at.')) :
+      h('p', null, 'Practice these next is the list. Words she keeps missing stays here too, and the full table is also under Words & games.'));
+    const rows = D.ledgerRows(plan);
+    document.getElementById('tokens-panel').replaceChildren(
+      h('h2', null, 'Tokens'),
+      h('p', { class: 'tile-stat', 'data-token-pending': String(tot.pending) }, tot.pending + ' to hand out'),
+      h('button', { type: 'button', class: 'btn primary', id: 'mark-given', disabled: tot.pending <= 0 }, tot.pending > 0 ? 'Mark as given' : 'All given'),
+      h('p', { 'data-token-given': String(tot.given), 'data-token-earned': String(tot.earned) }, 'Given ' + tot.given + ' of ' + D.GOAL + '. Earned ' + tot.earned + '.'),
+      h('p', { class: 'note' }, 'Today the map earned ' + tot.today + '. The chest adds none. Paper tokens change only when you tap Mark as given.'),
+      coinCells(tot.given),
+      rows.length ? h('ol', { id: 'token-ledger' }, rows.map(r => h('li', { 'data-ledger-date': r.date }, r.date + ': +' + r.amount + (r.pending ? ' not given yet' : ' given')))) : h('p', { id: 'token-ledger' }, 'No coins yet.'));
+    document.getElementById('reports-extra').replaceChildren(
+      h('h2', null, 'Reports & print'),
+      h('p', null, profile === 'dorian' ? (status.week + '. ' + status.today + '.') : (status.week + '.')),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn', id: 'print-week' }, 'Print weekly summary'),
+        profile === 'dorian' ? h('button', { type: 'button', class: 'btn', id: 'kinder-export' }, 'Export results (CSV)') : null));
+    applyTiles();
+  }
   /* "Jump to" links: scroll smoothly (instantly for people who prefer reduced motion) and put keyboard focus on the section */
   document.querySelectorAll('.jumpto a[data-jump]').forEach(a => a.addEventListener('click', e => {
     const target = document.getElementById(a.dataset.jump);
@@ -434,6 +650,7 @@
     hd.focus({ preventScroll: true });
   }));
   const startHash = location.hash.slice(1);          // (showView rewrites the address, so remember a #section link first)
+  const startTile = new URLSearchParams(location.search).get('t');
   showView(new URLSearchParams(location.search).get('p'));
 
   /* ---------- Dorian and Family views ---------- */
@@ -449,6 +666,7 @@
     for (const who of ['julianna', 'dorian', 'family']) await renderFlags(who);
     for (const who of ['julianna', 'dorian']) await renderMoney(who);
     await renderKinder();
+    if (dashReady) await refreshHome();
   }
 
   /* "very quick or repeated wrong taps": only worth mentioning when one session had at least RAPID_SESSION_MIN such questions,
@@ -536,7 +754,7 @@
       + (sm.rounds || sm.answers ? 'Open word tier: ' + sm.tier + ' of ' + cvc.tiers.length + '.' : '');
   }
   document.getElementById('kinder-clear').addEventListener('click', async () => {
-    if (!window.confirm('Clear Dorian\u2019s kindergarten results, stickers and hints? His flags, money activities and everyone else\u2019s results are not touched.')) return;
+    if (!window.confirm('Clear Dorian\u2019s kindergarten results, stickers, hints, today\u2019s map and token ledger? His flags, money activities and everyone else\u2019s results are not touched.')) return;
     await JU.storage.profile('dorian').clearKinder();
     document.querySelector('[data-kinder-clear-msg]').textContent = 'Cleared Dorian\u2019s kindergarten results.';
     await renderOthers();
@@ -754,8 +972,14 @@
     }
   });
 
+  dashReady = true;
   await renderOthers();
   await render();
-  const startTarget = startHash && document.getElementById(startHash);
-  if (startTarget && startTarget.offsetParent) startTarget.scrollIntoView({ behavior: 'auto', block: 'start' });      // a link such as parent.html?p=dorian#money-dorian
+  const HASH_TILE = {
+    'spelling-julianna': 'week', 'trend-card': 'week', 'hints-card': 'words', 'math-julianna': 'words', 'reading-julianna': 'words',
+    'money-julianna': 'money', 'money-dorian': 'money', 'flags-julianna': 'today', 'flags-dorian': 'today', 'flags-family': 'money',
+    'lessons-card': 'money', 'record-sounds': 'settings', 'kinder-dorian': 'words', 'email-card': 'settings', 'ideas-card': 'settings', 'voice-card': 'settings'
+  };
+  if (startTile) openTile(startTile);
+  else if (startHash && HASH_TILE[startHash]) openTile(HASH_TILE[startHash]);
 })();

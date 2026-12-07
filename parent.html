@@ -19,22 +19,41 @@
       <button type="button" class="btn big switch-btn" id="sw-dorian" data-profile="dorian" aria-pressed="false">&#128640; Dorian</button>
       <button type="button" class="btn big switch-btn" id="sw-family" data-profile="family" aria-pressed="false">&#127968; Family</button>
     </nav>
+    <div id="dash-home">
+      <section id="work-next" class="card work-next" aria-label="Work on this next"></section>
+      <div id="tile-grid" class="tile-grid"></div>
+    </div>
+    <div id="dash-sub" hidden>
+      <div class="tile-bar">
+        <button type="button" class="btn" id="tile-back">&#8592; Back</button>
+        <div class="tile-jump">
+          <button type="button" class="btn" id="tile-jump" aria-haspopup="listbox" aria-expanded="false" aria-controls="tile-jump-list">Jump</button>
+          <ul id="tile-jump-list" class="tile-jump-list" role="listbox" hidden></ul>
+        </div>
+      </div>
+    </div>
+    <section id="today-extra" class="card tile-off" data-sec="today"></section>
+    <section id="week-extra" class="card tile-off" data-sec="week"></section>
+    <section id="skills-panel" class="card tile-off" data-sec="skills"></section>
+    <section id="fixit-extra" class="card tile-off" data-sec="fixit"></section>
+    <section id="tokens-panel" class="card tile-off" data-sec="tokens"></section>
+    <section id="reports-extra" class="card tile-off" data-sec="reports"></section>
     <nav class="jumpto" id="jump-julianna" data-for="julianna" aria-label="Jump to a section"><span class="jumpto-label">Jump to:</span> <a href="#spelling-julianna" data-jump="spelling-julianna">Spelling</a> <a href="#math-julianna" data-jump="math-julianna">Math</a> <a href="#reading-julianna" data-jump="reading-julianna">Reading</a> <a href="#money-julianna" data-jump="money-julianna">Money</a> <a href="#hints-card" data-jump="hints-card">Hints</a> <a href="#flags-julianna" data-jump="flags-julianna">Flags</a></nav>
     <nav class="jumpto" id="jump-dorian" data-for="dorian" hidden aria-label="Jump to a section"><span class="jumpto-label">Jump to:</span> <a href="#record-sounds" data-jump="record-sounds">Record sounds</a> <a href="#kinder-dorian" data-jump="kinder-dorian">Kindergarten</a> <a href="#money-dorian" data-jump="money-dorian">Money</a> <a href="#flags-dorian" data-jump="flags-dorian">Flags</a></nav>
     <nav class="jumpto" id="jump-family" data-for="family" hidden aria-label="Jump to a section"><span class="jumpto-label">Jump to:</span> <a href="#lessons-card" data-jump="lessons-card">Lessons</a> <a href="#flags-family" data-jump="flags-family">Flags</a></nav>
 
-    <section id="backup-banner" class="backup-banner" aria-labelledby="backup-banner-h" hidden></section>
-    <p class="note storage-note">Results are saved in this laptop&rsquo;s browser only. They do not sync to other devices, and clearing the browser&rsquo;s site data will erase them. Use <strong>Save progress</strong> to keep a backup file for everyone (Julianna, Dorian and the Family lessons), and <strong>Load progress</strong> to put it back (or move it to another laptop).</p>
+    <section id="backup-banner" class="backup-banner tile-off" data-sec="settings" aria-labelledby="backup-banner-h" hidden></section>
+    <p class="note storage-note tile-off" data-sec="settings">Results are saved in this laptop&rsquo;s browser only. They do not sync to other devices, and clearing the browser&rsquo;s site data will erase them. Use <strong>Save progress</strong> to keep a backup file for everyone (Julianna, Dorian and the Family lessons), and <strong>Load progress</strong> to put it back (or move it to another laptop).</p>
 
-    <section class="toolbar" aria-label="Backup for everyone">
+    <section class="toolbar tile-off" data-sec="settings" aria-label="Backup for everyone">
       <button id="save-progress" class="btn" type="button">Save progress (backup file)</button>
       <button id="load-progress" class="btn" type="button">Load progress&hellip;</button>
       <label class="check-inline"><input type="checkbox" id="backup-recordings" checked> Include my sound recordings</label>
       <input id="load-file" type="file" accept="application/json,.json,application/zip,.zip" hidden aria-label="Choose a progress backup file">
     </section>
-    <p id="backup-msg" class="note" role="status" aria-live="polite"></p>
+    <p id="backup-msg" class="note tile-off" data-sec="settings" role="status" aria-live="polite"></p>
 
-    <section class="card email-card" id="email-card" aria-labelledby="email-h">
+    <section class="card email-card tile-off" id="email-card" data-sec="settings" aria-labelledby="email-h">
       <h2 id="email-h">Back up to Grok Bot</h2>
       <p class="note">Saves a backup file and helps you send it to your Grok Bot inbox. The address is typed once here and kept only in this browser, never in the website&rsquo;s files or the backup file. Nothing is sent until you choose to share or press Send.</p>
       <div class="row" id="email-saved" hidden>
@@ -53,7 +72,7 @@
       <p id="email-msg" class="note" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="card ideas-card" id="ideas-card" aria-labelledby="ideas-h">
+    <section class="card ideas-card tile-off" id="ideas-card" data-sec="settings" aria-labelledby="ideas-h">
       <h2 id="ideas-h">Ideas and changes</h2>
       <p class="note">Send a short note to the same Grok Bot inbox (ideas, typos, things to change). Nothing is sent until you open your email or share sheet and press Send.</p>
       <div class="row">
@@ -71,7 +90,7 @@
       <p id="idea-msg" class="note" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="card" id="voice-card" aria-labelledby="voice-h">
+    <section class="card tile-off" id="voice-card" data-sec="settings" aria-labelledby="voice-h">
       <h2 id="voice-h">Voice settings</h2>
       <p class="note">Pick the voice that reads aloud on this laptop (for everyone: Julianna's words and Dorian's greeting). It is saved on this device only.</p>
       <div class="voice-grid">
@@ -86,29 +105,35 @@
     <div id="view-julianna" class="profile-view" data-view="julianna">
     <h2 class="view-title">Julianna</h2>
     
-    <section class="toolbar" aria-label="Actions">
+    <section class="toolbar tile-off" data-sec="week words" aria-label="Week">
       <label for="week-filter">Show: </label>
       <select id="week-filter" class="select"></select>
-      <a id="proctor" class="btn primary" href="game.html?s=spelling&amp;g=test&amp;proctor=1">Proctor mode: start the test</a>
       <a class="btn" href="child.html">Open the games</a>
+    </section>
+    <section class="toolbar tile-off" data-sec="reports" aria-label="Reports">
+      <a id="proctor" class="btn primary" href="game.html?s=spelling&amp;g=test&amp;proctor=1">Proctor mode: start the test</a>
       <button id="export" class="btn" type="button">Export results (CSV)</button>
+    </section>
+    <section class="card tile-off" id="clear-card" data-sec="settings">
+      <h2>Clear results</h2>
+      <p class="note">Clears Julianna&rsquo;s games and tests on this laptop. It asks before it clears. Dorian and the Family are not touched.</p>
       <button id="clear" class="btn danger" type="button">Clear results</button>
     </section>
 
-    <h2 id="spelling-julianna" class="sec-title" tabindex="-1">Spelling</h2>
-    <div id="empty" class="card" hidden><p class="lead">No results yet. Once Julianna plays a game or takes the test, her results will show up here.</p></div>
+    <h2 id="spelling-julianna" class="sec-title tile-off" data-sec="week" tabindex="-1">Spelling</h2>
+    <div id="empty" class="card tile-off" data-sec="week" hidden><p class="lead">No results yet. Once Julianna plays a game or takes the test, her results will show up here.</p></div>
 
-    <section class="cards" id="summary" aria-label="Summary"></section>
+    <section class="cards tile-off" id="summary" data-sec="week" aria-label="Summary"></section>
 
 
-    <section class="card" id="trend-card" aria-labelledby="trend-h">
+    <section class="card tile-off" id="trend-card" data-sec="week" aria-labelledby="trend-h">
       <h2 id="trend-h">Week by week</h2>
       <p class="note">Each week of words, side by side (all weeks, whatever is picked above). Review practice is not counted here.</p>
       <div id="trend" class="trend"></div>
       <details class="trend-table"><summary>See the numbers</summary><div class="tablewrap"><table id="trend-nums"></table></div></details>
     </section>
 
-    <section class="card" id="hints-card" aria-labelledby="hints-h">
+    <section class="card tile-off" id="hints-card" data-sec="words" aria-labelledby="hints-h">
       <h2 id="hints-h">Hints</h2>
       <p class="note">In Unscramble, Grow the Flower, Word Match and Clap the Beats, the spoken &ldquo;Hear the word&rdquo; hint unlocks after 2 real wrong tries. Very quick or repeated wrong answers do not count, and then she has to ask a grown-up. A word where a hint was used does not count as right, so it stays in her practice list. Follows the week picked above.</p>
       <div class="cards" id="hints-summary"></div>
@@ -119,20 +144,21 @@
       <div class="tablewrap"><table id="hints-words"></table></div>
     </section>
 
-    <section class="card"><h2>Practice these next</h2><div id="practice"></div></section>
-    <section class="card"><h2>Words she keeps missing</h2>
+    <section class="card tile-off" id="practice-card" data-sec="fixit"><h2>Practice these next</h2><div id="practice"></div></section>
+    <section class="card tile-off" id="keeps-card" data-sec="fixit words"><h2>Words she keeps missing</h2>
       <p class="note">Words missed in 2 or more different weeks (a miss in Review counts too). A word leaves this list after two right answers in a row in Review.</p>
       <div class="tablewrap"><table id="keeps"></table></div></section>
-    <section class="card"><h2>Words, most missed first</h2><div class="tablewrap"><table id="words"></table></div></section>
-    <section class="card"><h2>What she typed (misspellings)</h2><div class="tablewrap"><table id="typos"></table></div></section>
-    <section class="two">
+    <section class="card tile-off" id="words-card" data-sec="words"><h2>Words, most missed first</h2><div class="tablewrap"><table id="words"></table></div></section>
+    <section class="card tile-off" id="typos-card" data-sec="words"><h2>What she typed (misspellings)</h2><div class="tablewrap"><table id="typos"></table></div></section>
+    <section class="two tile-off" data-sec="words">
       <div class="card"><h2>Scores by day</h2><div class="tablewrap"><table id="byday"></table></div></div>
       <div class="card"><h2>Scores by game</h2><div class="tablewrap"><table id="bygame"></table></div></div>
     </section>
-    <section class="card"><h2>Test results</h2><div class="tablewrap"><table id="tests"></table></div></section>
-    <section class="card"><h2>Sticker book</h2><div class="row"><p class="note" id="stickernote"></p><button id="reset-stickers" class="btn small" type="button">Reset stickers</button></div></section>
+    <section class="card tile-off" id="tests-card" data-sec="reports"><h2>Test results</h2><div class="tablewrap"><table id="tests"></table></div></section>
+    <section class="card tile-off" id="sticker-card" data-sec="words"><h2>Sticker book</h2><div class="row"><p class="note" id="stickernote"></p></div></section>
+    <section class="card tile-off" id="reset-card" data-sec="settings"><h2>Reset stickers</h2><p class="note">Takes the stickers off her book on this laptop. It asks before it resets.</p><button id="reset-stickers" class="btn small" type="button">Reset stickers</button></section>
 
-    <section class="card" id="math-julianna" aria-labelledby="math-julianna-h">
+    <section class="card tile-off" id="math-julianna" data-sec="words" aria-labelledby="math-julianna-h">
       <h2 id="math-julianna-h">Math fact flash cards</h2>
       <p class="note">One-minute rounds on Julianna&rsquo;s own login. The score is how many facts she got right. A wrong answer does not add to the score, and that fact comes back later in the same round.</p>
       <div class="cards" id="math-summary"></div>
@@ -143,7 +169,7 @@
       <div class="tablewrap"><table id="math-tricky"></table></div>
     </section>
 
-    <section class="card" id="reading-julianna" aria-labelledby="reading-julianna-h">
+    <section class="card tile-off" id="reading-julianna" data-sec="words" aria-labelledby="reading-julianna-h">
       <h2 id="reading-julianna-h">Reading</h2>
       <p class="note">One-minute read-alouds on Julianna&rsquo;s own login. The score is words she read correctly, per minute. A grown-up taps the words she missed. Scores stay in this browser.</p>
       <div class="cards" id="reading-summary"></div>
@@ -152,13 +178,13 @@
       <div class="tablewrap"><table id="reading-misses"></table></div>
     </section>
 
-    <section class="card" id="flags-julianna" aria-labelledby="flags-julianna-h">
+    <section class="card tile-off" id="flags-julianna" data-sec="today" aria-labelledby="flags-julianna-h">
       <h2 id="flags-julianna-h">Ask a grown-up flags</h2>
       <div data-flags-list></div>
       <p class="note" data-flags-empty>No flags yet. When Julianna asks for a grown-up, it will show up here.</p>
       <div class="row"><button class="btn small" type="button" data-flags-clear hidden>Clear flags</button></div>
     </section>
-    <section class="card" id="money-julianna" aria-labelledby="money-julianna-h">
+    <section class="card tile-off" id="money-julianna" data-sec="money" aria-labelledby="money-julianna-h">
       <h2 id="money-julianna-h">Money &amp; Economics: Julianna&rsquo;s own activities</h2>
       <p class="note">Each activity opens on Julianna&rsquo;s own login once the Family has finished that lesson. Results are saved under Julianna&rsquo;s own profile.</p>
       <div class="cards" data-money-summary></div>
@@ -170,13 +196,13 @@
     <div id="view-dorian" class="profile-view" data-view="dorian" hidden>
       <h2 class="view-title">Dorian</h2>
       
-      <section class="toolbar" aria-label="Actions"><a class="btn" id="open-dorian" href="dorian.html">Open Dorian&rsquo;s home</a></section>
-      <section class="card" aria-labelledby="dorian-progress-h">
+      <section class="toolbar tile-off" data-sec="today" aria-label="Actions"><a class="btn" id="open-dorian" href="dorian.html">Open Dorian&rsquo;s map</a></section>
+      <section class="card tile-off" id="dorian-progress" data-sec="today week" aria-labelledby="dorian-progress-h">
         <h2 id="dorian-progress-h">Progress</h2>
         <div class="cards" id="dorian-summary"></div>
         <p class="lead" id="dorian-empty">Nothing yet. Dorian&rsquo;s games are coming soon, and his progress will show up here.</p>
       </section>
-      <section class="card record-card" id="record-sounds" aria-labelledby="record-h">
+      <section class="card record-card tile-off" id="record-sounds" data-sec="settings" aria-labelledby="record-h">
         <h2 id="record-h">Record sounds</h2>
         <p class="note">Record Dorian&rsquo;s letter sounds and words in your own voice. His games play your recording first, then the site&rsquo;s computer clip, then the browser voice. Recordings stay in <strong>this browser only</strong>: they are never put on the website, and they move to another device only inside a backup file.</p>
         <p class="record-gate" data-record-gate role="status" aria-live="polite"></p>
@@ -185,7 +211,7 @@
         <div data-record-groups></div>
         <p class="note" data-record-msg role="status" aria-live="polite"></p>
       </section>
-      <section class="card kinder-card" id="kinder-dorian" aria-labelledby="kinder-dorian-h">
+      <section class="card kinder-card tile-off" id="kinder-dorian" data-sec="words" aria-labelledby="kinder-dorian-h">
         <h2 id="kinder-dorian-h">Kindergarten</h2>
         <p class="note">Warm-up, Letter sounds, Build a word, Sight words, Count to 30, Add it up, Which has more, Look and tap, Rhyme, Shapes, Push or pull, Take away, Rhyme sort, Who is it, Sort, Picture graph, Yesterday and tomorrow, and Missing number, on Dorian&rsquo;s own login. A letter counts as known after it was right on the first try, with no hint, in 3 different sessions. A word, a number or an adding fact counts as known after 2. Everything here is saved under Dorian&rsquo;s own profile.</p>
         <div class="row">
@@ -228,17 +254,21 @@
         <p class="note" data-kinder-add-note></p>
         <div class="tablewrap"><table data-kinder-add></table></div>
         <p class="hints-readout" data-kinder-note></p>
+      </section>
+      <section class="card tile-off" id="kinder-clear-card" data-sec="settings">
+        <h2>Clear kindergarten results</h2>
+        <p class="note">Clears his games, stars, today&rsquo;s map and the token ledger on this laptop. It asks before it clears. Everyone else is not touched.</p>
         <div class="row"><button class="btn small danger" type="button" id="kinder-clear">Clear kindergarten results</button></div>
         <p class="note" data-kinder-clear-msg role="status" aria-live="polite"></p>
       </section>
-      <section class="card" id="money-dorian" aria-labelledby="money-dorian-h">
+      <section class="card tile-off" id="money-dorian" data-sec="money" aria-labelledby="money-dorian-h">
       <h2 id="money-dorian-h">Money &amp; Economics: Dorian&rsquo;s own activities</h2>
       <p class="note">Each activity opens on Dorian&rsquo;s own login once the Family has finished that lesson. Results are saved under Dorian&rsquo;s own profile.</p>
       <div class="cards" data-money-summary></div>
       <div class="tablewrap"><table data-money-table></table></div>
       <p class="hints-readout" data-money-note></p>
     </section>
-      <section class="card" id="flags-dorian" aria-labelledby="flags-dorian-h">
+      <section class="card tile-off" id="flags-dorian" data-sec="today" aria-labelledby="flags-dorian-h">
       <h2 id="flags-dorian-h">Ask a grown-up flags</h2>
       <div data-flags-list></div>
       <p class="note" data-flags-empty>No flags yet. When Dorian asks for a grown-up, it will show up here.</p>
@@ -249,17 +279,17 @@
     <div id="view-family" class="profile-view" data-view="family" hidden>
       <h2 class="view-title">Family</h2>
       
-      <section class="toolbar" aria-label="Actions"><a class="btn" id="open-family" href="family.html">Open the Family home</a></section>
-      <section class="card" aria-labelledby="family-progress-h">
+      <section class="toolbar tile-off" data-sec="money" aria-label="Actions"><a class="btn" id="open-family" href="family.html">Open the Family home</a></section>
+      <section class="card tile-off" id="family-progress" data-sec="money" aria-labelledby="family-progress-h">
         <h2 id="family-progress-h">Family progress</h2>
         <div class="cards" id="family-summary"></div>
       </section>
-      <section class="card" id="lessons-card" aria-labelledby="lessons-h">
+      <section class="card tile-off" id="lessons-card" data-sec="money" aria-labelledby="lessons-h">
         <h2 id="lessons-h">Money &amp; Economics: unlock panel</h2>
         <p class="note">Lesson 1 starts open. Each lesson opens when the one before it is marked complete. Here you can open a lesson early, lock it again, or mark it complete or not complete.</p>
         <div class="tablewrap"><table id="lessons-table"></table></div>
       </section>
-      <section class="card" id="flags-family" aria-labelledby="flags-family-h">
+      <section class="card tile-off" id="flags-family" data-sec="money" aria-labelledby="flags-family-h">
       <h2 id="flags-family-h">Ask a grown-up flags</h2>
       <div data-flags-list></div>
       <p class="note" data-flags-empty>No flags yet. When the family asks for a grown-up, it will show up here.</p>
@@ -290,6 +320,7 @@
   <script src="js/kinder.js"></script>
   <script src="js/kinder/round2.js"></script>
   <script src="js/kinder/levels.js"></script>
+  <script src="js/kinder/daily.js"></script>
   <script src="js/subjects.js"></script>
   <script src="js/runner.js"></script>
   <script src="js/spelling/unscramble.js"></script>

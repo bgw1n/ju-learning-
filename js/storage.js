@@ -127,6 +127,42 @@
     return k;
   }
 
+  /* Plan D release 1: daily map, daily records and the paper-token ledger.
+     Optional on the backup. A file from version 7 or earlier has no plan, and loading it leaves a plan that is already here. */
+  function planStopClean(s) {
+    if (!s || typeof s.id !== 'string') return null;
+    return {
+      id: String(s.id), slot: typeof s.slot === 'string' ? s.slot : String(s.id),
+      activity: typeof s.activity === 'string' ? s.activity : '',
+      title: typeof s.title === 'string' ? s.title : '',
+      detail: typeof s.detail === 'string' ? s.detail : '',
+      icon: typeof s.icon === 'string' ? s.icon : '',
+      item: typeof s.item === 'string' ? s.item : '',
+      choices: Array.isArray(s.choices) ? s.choices.filter(x => typeof x === 'string').slice(0, 3) : [],
+      done: !!s.done, right: Math.max(0, Number(s.right) || 0), total: Math.max(0, Number(s.total) || 0), tokens: Math.max(0, Number(s.tokens) || 0)
+    };
+  }
+  function planDayClean(date, d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isObj(d) || !Array.isArray(d.stops)) return null;
+    const stops = d.stops.map(planStopClean).filter(Boolean).slice(0, 5);
+    if (!stops.length) return null;
+    return {
+      date: date, packetDay: Math.max(1, Math.min(7, Number(d.packetDay) || 1)),
+      subject: d.subject === 'math' ? 'math' : 'reading', stops: stops,
+      chest: !!d.chest, openedThrough: Math.max(0, Math.min(4, Number(d.openedThrough) || 0)),
+      freePlay: !!d.freePlay, tokens: Math.max(0, Number(d.tokens) || 0)
+    };
+  }
+  function planClean(v) {
+    const p = { days: {}, ledger: [] };
+    if (!isObj(v)) return p;
+    if (isObj(v.days)) Object.keys(v.days).forEach(date => { const day = planDayClean(date, v.days[date]); if (day) p.days[date] = day; });
+    if (Array.isArray(v.ledger)) p.ledger = v.ledger.filter(e => e && typeof e.id === 'string' && (e.kind === 'earn' || e.kind === 'given') && typeof e.date === 'string').map(e => ({
+      id: e.id, ts: typeof e.ts === 'string' ? e.ts : '', date: e.date, kind: e.kind, amount: Math.max(0, Number(e.amount) || 0), stop: typeof e.stop === 'string' ? e.stop : ''
+    }));
+    return p;
+  }
+
   /* The storage for one profile. Julianna's keys keep their old names, so her saved data still loads. */
   function make(id) {
     const mid = id === 'julianna' ? '' : id + '_';
@@ -137,13 +173,14 @@
     const FLAGS_KEY = 'ju_' + mid + 'flags_v1';
     const MONEY_KEY = 'ju_' + mid + 'money_v1';
     const KINDER_KEY = 'ju_' + mid + 'kinder_v1';
+    const PLAN_KEY = 'ju_' + mid + 'plan_v1';
     const MATH_KEY = 'ju_math_v1';
     const READING_KEY = 'ju_reading_v1';
 
     const api = {
       kind: 'localStorage',
       id,
-      keys: { results: RESULTS_KEY, stickers: STICKERS_KEY, hints: HINTS_KEY, flags: FLAGS_KEY, money: MONEY_KEY, kinder: KINDER_KEY },
+      keys: { results: RESULTS_KEY, stickers: STICKERS_KEY, hints: HINTS_KEY, flags: FLAGS_KEY, money: MONEY_KEY, kinder: KINDER_KEY, plan: PLAN_KEY },
       async getResults() { return read(RESULTS_KEY, []); },
       async addResult(rec) {
         const all = read(RESULTS_KEY, []);
@@ -346,9 +383,39 @@
         if (added || raised) { k.stars.sort((a, b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0); k.answers.sort((a, b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0); k.rounds.sort((a, b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0); write(KINDER_KEY, k); }
         return { added, skipped };
       },
-      /* Clears this profile's kindergarten answers and rounds, plus its kindergarten stickers and kindergarten hint log. Nothing else. */
+      /* Daily map, daily records and the token ledger (version 8). Optional: older backups have none of this. */
+      async getPlan() { return planClean(read(PLAN_KEY, null)); },
+      async setPlan(plan) { const p = planClean(plan); write(PLAN_KEY, p); return p; },
+      async importPlan(obj) {
+        const cur = planClean(read(PLAN_KEY, null)), inc = planClean(obj);
+        let added = 0;
+        Object.keys(inc.days).forEach(date => {
+          const b = inc.days[date];
+          if (!cur.days[date]) { cur.days[date] = b; added++; return; }
+          const a = cur.days[date];
+          b.stops.forEach(s => {
+            const t = a.stops.filter(x => x.id === s.id)[0];
+            if (!t) { a.stops.push(s); added++; return; }
+            if (s.done && !t.done) { t.done = true; t.right = s.right; t.total = s.total; t.tokens = s.tokens; if (!t.activity) t.activity = s.activity; added++; }
+          });
+          if (b.chest && !a.chest) { a.chest = true; a.freePlay = true; added++; }
+          if (b.freePlay && !a.freePlay) { a.freePlay = true; added++; }
+          const open = Math.max(a.openedThrough || 0, b.openedThrough || 0);
+          if (open !== (a.openedThrough || 0)) { a.openedThrough = open; added++; }
+          a.tokens = a.stops.reduce((n, s) => n + (s.done ? 2 : 0), 0);
+        });
+        const ids = {};
+        cur.ledger.forEach(e => { ids[e.id] = true; });
+        inc.ledger.forEach(e => { if (!ids[e.id]) { cur.ledger.push(e); ids[e.id] = true; added++; } });
+        cur.ledger.sort((a, b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0);
+        if (added) write(PLAN_KEY, cur);
+        return { added: added };
+      },
+      async clearPlan() { localStorage.removeItem(PLAN_KEY); },
+      /* Clears this profile's kindergarten answers and rounds, plus its kindergarten stickers, kindergarten hint log, daily map and token ledger. */
       async clearKinder() {
         localStorage.removeItem(KINDER_KEY);
+        localStorage.removeItem(PLAN_KEY);
         const st = read(STICKERS_KEY, {});
         if (st.kinder) { delete st.kinder; write(STICKERS_KEY, st); }
         const hs = read(HINTS_KEY, []);
@@ -502,7 +569,9 @@
     async getLastBackup() { const v = read(BACKUP_KEY, null); return typeof v === 'string' && !isNaN(new Date(v)) ? v : null; },
     async setLastBackup(iso) { write(BACKUP_KEY, iso || new Date().toISOString()); return iso; },
 
-    /* ---- the backup file (version 7; versions 1 to 6 still load) ----
+    /* ---- the backup file (version 8; versions 1 to 7 still load) ----
+       Version 8 adds profiles.dorian.plan: the daily map, daily records and the token ledger.
+       A version 7 or older file has no plan. Loading it still works, and it does not erase a plan already on this laptop.
        Version 7 may also include "math" (Julianna's Math Fact Flash Cards: { rounds: [...] })
        and "reading" (Julianna's Reading Speed: { rounds, flashWpm, smoothStreak, smoothAt }).
        A version 5 or version 7 file with no math field, or no reading field, still loads, and loading it never erases rounds already here.
@@ -517,7 +586,7 @@
          profiles: { dorian: { results, stickers, hints, flags, money, kinder }, family: { results, stickers, hints, lessons } } } */
     async exportAll(opts) {
       opts = opts || {};
-      const out = { app: 'ju-learning', version: 7, exportedAt: new Date().toISOString(),
+      const out = { app: 'ju-learning', version: 8, exportedAt: new Date().toISOString(),
         results: await stores.julianna.getResults(), stickers: await stores.julianna.getStickers(), hints: await stores.julianna.getHints(),
         flags: await stores.julianna.getFlags(), money: await stores.julianna.getMoney(),
         math: await stores.julianna.getMath(),
@@ -528,11 +597,12 @@
       }
       out.profiles.dorian.money = await stores.dorian.getMoney();
       out.profiles.dorian.kinder = await stores.dorian.getKinder();
+      out.profiles.dorian.plan = await stores.dorian.getPlan();
       out.profiles.family.lessons = await stores.family.getLessonState();
       if (opts.recordings !== false && window.JU.recordings && JU.recordings.supported) { try { out.recordings = await JU.recordings.exportAll(); } catch (e) { out.recordings = []; } }
       return out;
     },
-    /* True when a parsed file looks like one of our backups (version 1 to 6). */
+    /* True when a parsed file looks like one of our backups (version 1 through 8). */
     isBackup(data) {
       return isObj(data) && data.app === 'ju-learning' && (Array.isArray(data.results) || isObj(data.profiles));
     },
@@ -559,7 +629,8 @@
         const pf = Array.isArray(blk.flags) ? await stores[p].importFlags(blk.flags) : null;
         const pm = p === 'dorian' && isObj(blk.money) ? await stores.dorian.importMoney(blk.money) : null;
         const pk = p === 'dorian' && isObj(blk.kinder) ? await stores.dorian.importKinder(blk.kinder) : null;     // versions 1 to 4 have no kinder part
-        profiles[p] = { added: pr.added, skipped: pr.skipped, hints: ph, lessons, flags: pf, money: pm, kinder: pk };
+        const pp = p === 'dorian' && isObj(blk.plan) ? await stores.dorian.importPlan(blk.plan) : null;           // versions 1 to 7 have no plan; leaving it out keeps the plan already here
+        profiles[p] = { added: pr.added, skipped: pr.skipped, hints: ph, lessons, flags: pf, money: pm, kinder: pk, plan: pp };
       }
       let recordings = null;                                                     // versions 1 to 5 have no recordings
       if (Array.isArray(data.recordings) && window.JU.recordings) { try { recordings = await JU.recordings.importAll(data.recordings); } catch (e) { recordings = null; } }

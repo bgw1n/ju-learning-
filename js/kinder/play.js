@@ -86,6 +86,8 @@
     /* ---- start of a round ---- */
     function newRound() {
       queue = game.plan(env);
+      const cap = Number(sessionStorage.getItem('ju_round_items'));
+      if (cap > 0) queue = queue.slice(0, cap);
       idx = 0;
       queue.forEach(it => JU.speech.preload([it.text, it.hint, it.right, it.done, (it.sounds || []).join(' ')].join(' ')));      // warm the cache with this round's recorded clips
       round = { no: roundsDone + 1, id: JU.ui.uid(), played: 0, clean: 0, comebacks: 0, run: 0, bestRun: 0 };
@@ -210,7 +212,7 @@
     async function drawDone() {
       JU.moneyUI.stop();
       const number = queue.length + 2;
-      let isNew = false, star = null;
+      let isNew = false, star = null, coins = 0;
       const pic = JU.kinderSticker(activity, round.no);
       if (!preview && !doneSaved) {
         doneSaved = true;
@@ -219,6 +221,12 @@
         if (activity === 'warmup') rrec.warmup = true;
         await store.addKinderRound(rrec);
         isNew = await store.earnSticker('kinder', activity + '-' + round.no);
+        if (opts.mapStop && window.JU.daily) {
+          try {
+            const awarded = await JU.daily.finishStop(opts.mapStop, { right: round.clean, total: round.played, activity: activity });
+            if (awarded && awarded.tokens) coins = awarded.tokens;
+          } catch (e) { /* the round is saved even if the map coin could not be */ }
+        }
         roundsDone++;
         /* v16: a star after 2 good rounds in a row, OR 5 right answers in a row inside this round (K.UNLOCK). It opens the next level. */
         if (leveled) {
@@ -236,13 +244,15 @@
       const good = leveled && K.roundGood({ items: round.played, clean: round.clean }, lv);
       const RUNW = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
       const runLine = star && star.by === 'run' ? ((RUNW[lv.rightInARow] || (lv.rightInARow + '')) + ' right in a row! ') : '';
-      const msg = 'You did it! ' + (preview ? 'This was a preview, so nothing was saved.' : star ? runLine + (star.opened ? 'You earned a big star! A new level is open!' : 'You earned a big star!') : 'You earned a sticker!' + (good ? ' Great listening!' : ''));
+      const coinLine = coins ? ' Two coins!' : '';
+      const msg = 'You did it! ' + (preview ? 'This was a preview, so nothing was saved.' : star ? runLine + (star.opened ? 'You earned a big star! A new level is open!' : 'You earned a big star!') : 'You earned a sticker!' + (good ? ' Great listening!' : '')) + coinLine;
       const ask = askFor(number, null);
       const again = h('button', { class: 'btn primary kid-next k-again', type: 'button', 'data-again': '', 'aria-label': 'Play one more round', onclick: () => { doneSaved = false; newRound(); go(0); } }, h('span', { 'aria-hidden': 'true' }, AGAIN));
       const root = frame(number, null, [
         h('div', { class: 'sticker-pop k-sticker', 'aria-hidden': 'true', 'data-sticker': pic }, pic),
         star ? h('div', { class: 'k-bigstar', 'aria-hidden': 'true', 'data-star': star.level, 'data-opened': star.opened ? '1' : '0', 'data-by': star.by }, '\u2B50') : null,
         h('h2', { class: 'lesson-title', tabindex: '-1', 'data-done-title': '' }, 'You did it!'),
+        coins ? h('div', { class: 'map-award', 'data-map-coins': String(coins), 'aria-label': coins + ' coins' }, '\uD83E\uDE99'.repeat(coins)) : null,
         h('p', { class: 'k-donemsg', 'data-done-msg': '' }, JU.speech.plain(msg).replace(/^You did it!\s*/, '')),
         preview ? h('p', { class: 'note preview-note' }, 'Grown-up preview: nothing was saved.') : null,
         h('div', { class: 'row center k-donebtns' }, again, h('a', { class: 'btn primary kid-next k-gohome', href: home, 'data-home': '', 'aria-label': 'Go home' }, h('span', { 'aria-hidden': 'true' }, HOME))),

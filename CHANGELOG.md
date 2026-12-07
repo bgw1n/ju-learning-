@@ -1,5 +1,14 @@
 # Changelog
 
+## v20 (preview)
+- **Today's Map** for Dorian, right after his PIN. Five stops unlock in order: Warm-up, New skill, Review, Fix-it, and Bonus. Fix-it is the item he has missed on the first try at least twice in his last three answers. Bonus is a game he picks. The map ends at a treasure chest that gives no extra coins, says Mission done, and opens free play. A grown-up can open free play early from the grown-up page.
+- **Tokens.** Each stop is worth 2, so 10 a day. They are saved in a token ledger on this laptop. Mark as given records the paper tokens a grown-up handed him and shows the running total toward 100.
+- **My Stars.** A week strip, a streak, and a 100-coin grid toward a treasure.
+- **The day is saved.** A reload resumes the same map. A new day starts a fresh one.
+- **Backups are version 8** and include the map, the daily record, and the token ledger. A version 1 through 7 file still loads. A file with no plan leaves a plan that is already on this laptop.
+- **Grown-up page.** A switcher picks Dorian, Julianna, or Family. Work on this next sits on top (missed first tries for Dorian). Under it, a tile grid. Each tile opens a sub-page with Back and a jump list. Every card that used to be on the long page is on one of those tiles.
+- This is a preview. The skills-by-day grid, focused Fix-it rounds, and ten-frame games are not in this release. Julianna's games and the Family lessons are unchanged apart from this grown-up page.
+
 ## v19.1 (published Nov 16, 2026)
 - **Countdown.** Flash practice and the one-minute read-aloud wait for a Ready tap, then a big 3, 2, 1, Go! The words stay put, and the 60-second clock stays at 1:00, until Go. Resuming a paused flash counts 3, 2, 1 before the words move again. A short beep marks each number when the browser allows it.
 - Published Nov 16, 2026.

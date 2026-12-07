@@ -13,7 +13,8 @@
   }
   try {
     document.title = JU.kinderGames[activity].title;
-    await JU.kinderPlay(activity, 'dorian', mount, { preview, home: preview ? 'parent.html?p=dorian' : 'dorian.html' });
+    const mapStop = q.get('map') || '';
+    await JU.kinderPlay(activity, 'dorian', mount, { preview, home: preview ? 'parent.html?p=dorian' : 'dorian.html', mapStop: mapStop });
   } catch (e) {
     console.error(e);
     mount.replaceChildren(h('div', { class: 'card center' }, h('h2', null, 'Oops!'), h('p', null, 'Something went wrong. Please tell a grown-up.')));

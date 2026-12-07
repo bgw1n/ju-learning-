@@ -141,6 +141,17 @@ def save_shot(page, name, selector=None):
             time.sleep(0.4 * (attempt + 1))
     raise last
 
+def open_tile(page, tile):
+    """Show one grown-up tile. Cards for other tiles stay in the page, but Playwright cannot see them."""
+    page.wait_for_function("() => !!(window.JU && JU.parentTiles)")
+    page.evaluate("""(tile) => JU.parentTiles.open(tile)""", tile)
+    page.wait_for_function("""(tile) => [...document.querySelectorAll('[data-sec]')].some(el => {
+      if (el.classList.contains('tile-off')) return false;
+      const view = el.closest('.profile-view');
+      if (view && view.hidden) return false;
+      return el.dataset.sec.split(/\\s+/).indexOf(tile) >= 0 && el.getClientRects().length > 0;
+    })""", arg=tile)
+
 def flash_fact(page):
     return page.evaluate("""() => {
       const f = document.getElementById('flash-fact');
@@ -290,6 +301,9 @@ def kinder_nov16(br):
     page.on('pageerror', lambda e: errs.append(str(e)))
     login(page, PINS['dorian'], who='dorian')
     page.wait_for_url('**/dorian.html')
+    page.wait_for_selector('[data-map] [data-stop="warmup"]')
+    page.evaluate("async () => { await JU.daily.openFreePlay(); }")
+    page.goto(BASE + 'dorian.html?g=free')
     page.set_viewport_size({'width': 390, 'height': 844})
     page.wait_for_selector('#kid-pick:not([hidden]) [data-open="reading"]')
     check(page.locator('#kid-pick [data-act="warmup"]').is_visible(), 'home: warm-up is one big button')
@@ -541,6 +555,7 @@ def kinder_nov16(br):
     login(page, PINS['parent'], who='parent')
     page.wait_for_url('**/parent.html')
     page.goto(BASE + 'parent.html?p=dorian')
+    open_tile(page, 'settings')
     page.wait_for_selector('#view-dorian:not([hidden]) [data-rec-group="sight"]')
     for key in ['sight', 'words', 'week16']:
         page.locator('[data-rec-group="%s"]' % key).evaluate('el => { el.open = true; }')
@@ -578,7 +593,7 @@ def kinder_nov16(br):
     ids = [a.get('id') for a in backup.get('answers', [])]
     check(ids.count('v5-count') == 1 and 'v7-new' in ids and 'nope' not in ids, 'v5 and v7 backups restore without duplicating or keeping unknown games')
     check(backup['levels'].get('build') == 5 and backup['levels'].get('letters') == 3 and backup['levels'].get('hundred') == 2, 'a backup never lowers a level: ' + str(backup.get('levels')))
-    check(exported.get('version') == 7 and exported.get('profiles', {}).get('dorian', {}).get('kinder', {}).get('levels', {}).get('build') == 5, 'new backups stay version 7')
+    check(exported.get('version') == 8 and exported.get('profiles', {}).get('dorian', {}).get('kinder', {}).get('levels', {}).get('build') == 5, 'new backups stay version 8')
     check(not errs, 'kindergarten week: no page errors: ' + '; '.join(errs[:3]))
     ctx.close()
 
@@ -702,6 +717,7 @@ def flash_cards(br):
     page.evaluate("sessionStorage.clear()")
     login(page, PINS['parent'], who='parent')
     page.wait_for_url('**/parent.html')
+    open_tile(page, 'words')
     page.wait_for_selector('#math-rounds tbody tr')
     best = page.get_attribute('#math-julianna', 'data-best')
     rounds = page.get_attribute('#math-julianna', 'data-rounds')
@@ -710,11 +726,12 @@ def flash_cards(br):
     tricky = page.inner_text('#math-tricky')
     check(str(missed['a']) in tricky and str(missed['b']) in tricky, 'parent: trickiest facts include a missed fact')
 
+    open_tile(page, 'settings')
     with page.expect_download() as dl:
         page.click('#save-progress')
     bpath = dl.value.path()
     bj = json.load(open(bpath))
-    check(bj.get('version') == 7 and isinstance(bj.get('math'), dict) and len(bj['math'].get('rounds') or []) == int(rounds), 'backup: version 7 includes the flash-card rounds')
+    check(bj.get('version') == 8 and isinstance(bj.get('math'), dict) and len(bj['math'].get('rounds') or []) == int(rounds), 'backup: version 8 includes the flash-card rounds')
     saved_rounds = bj['math']['rounds']
     page.evaluate("localStorage.removeItem('ju_math_v1')")
     page.set_input_files('#load-file', bpath)
@@ -772,6 +789,7 @@ def flash_cards(br):
         pg.evaluate('sessionStorage.clear()')
         login(pg, PINS['parent'], who='parent')
         pg.wait_for_url('**/parent.html')
+        open_tile(pg, 'words')
         pg.wait_for_selector('#math-rounds tbody tr')
         pg.locator('#math-julianna').scroll_into_view_if_needed()
         save_shot(pg, 'flash_parent_%s.png' % orient)
@@ -1012,6 +1030,7 @@ def reading_speed(br):
     page.evaluate('sessionStorage.clear()')
     login(page, PINS['parent'], who='parent')
     page.wait_for_url('**/parent.html')
+    open_tile(page, 'words')
     page.wait_for_selector('#reading-julianna[data-latest]')
     parent = page.evaluate("""async () => {
       const d = await JU.storage.getReading();
@@ -1034,11 +1053,12 @@ def reading_speed(br):
     check(parent['accuracy'] == parent['expectAcc'] and parent['comp'] == '2/3' and parent['flash'] == '75' and parent['rounds'] == '1', 'reading: parent card shows accuracy, comprehension, and flash speed')
     check(parent['miss'] and parent['miss'] in parent['table'], 'reading: parent card lists a missed word')
 
+    open_tile(page, 'settings')
     with page.expect_download() as dl:
         page.click('#save-progress')
     bpath = dl.value.path()
     bj = json.load(open(bpath))
-    check(bj.get('version') == 7 and isinstance(bj.get('reading'), dict) and len(bj['reading'].get('rounds') or []) == 1 and bj['reading'].get('flashWpm') == 75, 'backup: version 7 includes the reading round and flash speed')
+    check(bj.get('version') == 8 and isinstance(bj.get('reading'), dict) and len(bj['reading'].get('rounds') or []) == 1 and bj['reading'].get('flashWpm') == 75, 'backup: version 8 includes the reading round and flash speed')
     check(bj['reading']['rounds'][0].get('compCorrect') == 2, 'backup: the reading round keeps the comprehension score')
     page.evaluate("localStorage.removeItem('ju_reading_v1')")
     page.set_input_files('#load-file', bpath)
@@ -1206,6 +1226,7 @@ def reading_speed(br):
         pg.evaluate('sessionStorage.clear()')
         login(pg, PINS['parent'], who='parent')
         pg.wait_for_url('**/parent.html')
+        open_tile(pg, 'words')
         pg.wait_for_selector('#reading-julianna[data-latest="104"]')
         card = pg.evaluate("""() => {
           const b = document.getElementById('reading-julianna');
@@ -1217,6 +1238,238 @@ def reading_speed(br):
         save_shot(pg, 'rs-parent-%s.png' % tag, '#reading-julianna')
         c.close()
     check(True, 'reading: screenshots saved under ' + ART)
+
+def plan_shots(page, name, scroll=None):
+    for tag, vp in (('phone', {'width': 390, 'height': 844}), ('tablet', {'width': 768, 'height': 1024})):
+        page.set_viewport_size(vp)
+        if scroll:
+            page.locator(scroll).scroll_into_view_if_needed()
+        else:
+            page.evaluate('() => window.scrollTo(0, 0)')
+        page.wait_for_timeout(80)
+        save_shot(page, '%s-%s.png' % (name, tag))
+        over = page.evaluate('() => document.documentElement.scrollWidth - document.documentElement.clientWidth')
+        check(over <= 1, '%s %s fits without sideways scrolling (%s px)' % (name, tag, over))
+
+def plan_d(br):
+    """Release 1: map order, coins, the ledger, Mark as given, the tile home, and backup version 8."""
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)
+    ctx.add_init_script(KINDER_FAKE)
+    page = ctx.new_page()
+    errs = []
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    page.goto(BASE + 'index.html')
+    page.evaluate("""() => {
+      sessionStorage.setItem('ju_test_clock', '2026-12-07T15:00:00');
+      localStorage.setItem('ju_dorian_kinder_v1', JSON.stringify({
+        answers: [
+          { id: 'm1', ts: '2026-12-05T12:00:00.000Z', session: 's1', activity: 'sight', item: 'one', correct: false, tries: 1 },
+          { id: 'm2', ts: '2026-12-06T12:00:00.000Z', session: 's2', activity: 'sight', item: 'one', correct: false, tries: 1 }
+        ],
+        rounds: [], stars: [], levels: {}
+      }));
+    }""")
+    login(page, PINS['dorian'], who='dorian')
+    page.wait_for_url('**/dorian.html')
+    page.wait_for_selector('[data-map]')
+    built = page.evaluate("""async () => {
+      const key = JU.daily.dateKey();
+      const day = (await JU.daily.load()).days[key];
+      return { key, packet: day.packetDay, subject: day.subject, stops: day.stops.map(s => ({ id: s.id, activity: s.activity, item: s.item, detail: s.detail, choices: s.choices || [] })) };
+    }""")
+    order = page.eval_on_selector_all('[data-map] [data-stop]', 'els => els.map(e => e.dataset.stop)')
+    check(built['key'] == '2026-12-07' and built['packet'] == 1 and built['subject'] == 'reading', 'monday map is a reading day: ' + str(built['key']))
+    check(order == ['warmup', 'new', 'review', 'fix', 'bonus', 'chest'], 'map order is warm-up, new skill, review, fix-it, bonus, chest')
+    check(built['stops'][1]['activity'] == 'sight', 'new skill on a reading day is sight words')
+    check(built['stops'][2]['activity'] in ('count', 'more', 'take', 'shapes', 'sort'), 'review is an earlier math game: ' + built['stops'][2]['activity'])
+    check(built['stops'][3]['activity'] == 'sight' and built['stops'][3]['item'] == 'one', 'fix-it is the sight word missed on the first try: ' + built['stops'][3]['detail'])
+    check(len(built['stops'][4]['choices']) == 3 and 'sight' not in built['stops'][4]['choices'], 'bonus offers three other games')
+    check(page.locator('[data-stop="warmup"]').get_attribute('data-state') == 'next' and page.locator('[data-stop="warmup"] [data-go]').inner_text() == 'Go!', 'the first stop says Go!')
+    for sid in ('new', 'review', 'fix', 'bonus', 'chest'):
+        check(page.locator('[data-stop="%s"]' % sid).get_attribute('data-state') == 'locked', sid + ' is locked until the stop before it')
+    page.click('[data-stop="review"]')
+    page.wait_for_timeout(200)
+    check(page.locator('[data-stop="review"]').get_attribute('data-state') == 'locked' and 'kinder.html' not in page.url, 'a locked stop stays locked')
+    page.goto(BASE + 'dorian.html?g=free')
+    page.wait_for_selector('[data-map]')
+    check(page.locator('#kid-pick').is_hidden(), 'free play stays shut until the chest or a grown-up opens it')
+
+    page.evaluate("sessionStorage.setItem('ju_round_items', '1')")
+    page.click('[data-stop="warmup"]')
+    page.wait_for_selector('[data-start]')
+    page.click('[data-start]')
+    page.wait_for_selector('.k-ready [data-right="1"]', timeout=20000)
+    check(page.locator('.k-ready [data-go]').count() == 1, 'a map stop can be tapped as soon as it shows Go!')
+    page.locator('.k-ready [data-right="1"]').click()
+    page.wait_for_selector('[data-next]:not([disabled])', timeout=10000)
+    page.click('[data-next]:not([disabled])')
+    page.wait_for_selector('[data-map-coins="2"]', timeout=10000)
+    check('Two coins' in page.locator('[data-done-msg]').inner_text(), 'finishing a stop says two coins')
+    plan_shots(page, 'map-coins', '[data-map-coins="2"]')
+    page.click('[data-home]')
+    page.wait_for_selector('[data-stop="warmup"][data-state="done"]')
+    check(page.locator('#map-coins').get_attribute('data-today-coins') == '2', 'the map shows 2 of 10 after one stop')
+    page.evaluate("""async () => { await JU.daily.finishStop('new', { right: 8, total: 10, activity: 'sight' }); }""")
+    page.reload()
+    page.wait_for_selector('[data-map][data-done="2"]')
+    check(page.locator('[data-stop="new"]').get_attribute('data-state') == 'done' and page.locator('[data-stop="review"]').get_attribute('data-state') == 'next', 'reload resumes the same day at the next stop')
+    plan_shots(page, 'map-midday')
+    page.reload()
+    page.wait_for_selector('[data-map][data-done="2"]')
+
+    login(page, PINS['parent'], who='parent')
+    page.wait_for_url('**/parent.html')
+    page.wait_for_function("() => !!(window.JU && JU.parentTiles && document.querySelector('#tile-grid [data-open-tile]'))")
+    page.click('#sw-dorian')
+    page.wait_for_function("""() => { const t = document.querySelector('[data-open-tile="today"] .home-tile-status'); return !!(t && t.textContent.indexOf('Map:') === 0); }""")
+    open_tile(page, 'today')
+    page.click('#open-next-stop')
+    page.wait_for_function("""async () => { const d = (await JU.daily.load()).days['2026-12-07']; return d && d.openedThrough >= 3; }""")
+    page.click('#open-free-play')
+    page.wait_for_function("() => document.getElementById('open-free-play') && document.getElementById('open-free-play').dataset.free === '1'")
+    page.goto(BASE + 'dorian.html?g=free')
+    page.wait_for_selector('#kid-pick:not([hidden]) [data-open="reading"]')
+    check(page.locator('[data-act="warmup"]').is_visible(), 'a grown-up can open free play before the chest')
+    page.goto(BASE + 'dorian.html')
+    page.wait_for_selector('[data-map][data-done="2"]')
+    check(page.locator('[data-stop="fix"]').get_attribute('data-state') == 'open', 'Open next stop unlocks a later stop')
+    page.evaluate("""async () => {
+      await JU.daily.finishStop('review', { right: 8, total: 10 });
+      await JU.daily.finishStop('fix', { right: 8, total: 10, activity: 'sight' });
+      await JU.daily.finishStop('bonus', { right: 8, total: 10, activity: 'shapes' });
+      await JU.daily.openChest();
+    }""")
+    login(page, PINS['dorian'], who='dorian')
+    page.wait_for_url('**/dorian.html')
+    page.wait_for_selector('[data-mission="done"]')
+    coins = page.evaluate("""async () => {
+      const plan = await JU.daily.load();
+      const day = plan.days['2026-12-07'];
+      const tot = JU.daily.totals(plan, '2026-12-07');
+      return { today: day.tokens, chest: day.chest, free: day.freePlay, earned: tot.earned, earns: plan.ledger.filter(e => e.kind === 'earn').length };
+    }""")
+    check(coins['today'] == 10 and coins['earned'] == 10 and coins['earns'] == 5 and coins['chest'] and coins['free'], 'five stops earn 10 and the chest adds none: ' + str(coins))
+    check('Mission done' in page.locator('[data-mission="done"]').inner_text(), 'the chest says Mission done')
+    plan_shots(page, 'map-mission', '[data-mission="done"]')
+    page.click('#map-coins')
+    page.wait_for_selector('[data-coin-grid="10"]')
+    check(page.locator('[data-week-strip] [data-week-day="2026-12-07"]').count() == 1, 'progress shows the week strip')
+    check(page.locator('[data-streak]').get_attribute('data-streak') == '1', 'a finished day counts toward the streak')
+    check(page.locator('[data-earned]').get_attribute('data-earned') == '10' and page.locator('.coin-cell.on').count() == 10, 'the 100-coin grid fills from coins he earned')
+    plan_shots(page, 'map-progress', '[data-coin-grid]')
+
+    page.evaluate("sessionStorage.setItem('ju_test_clock', '2026-12-08T15:00:00')")
+    page.goto(BASE + 'dorian.html')
+    page.wait_for_selector('[data-map][data-done="0"]')
+    tuesday = page.evaluate("""async () => {
+      const key = JU.daily.dateKey();
+      const plan = await JU.daily.load();
+      const day = plan.days[key];
+      return { key, activity: day.stops.filter(s => s.id === 'new')[0].activity, done: day.stops.filter(s => s.done).length, monday: !!(plan.days['2026-12-07'] && plan.days['2026-12-07'].chest) };
+    }""")
+    check(tuesday == {'key': '2026-12-08', 'activity': 'add', 'done': 0, 'monday': True}, 'a new day starts a fresh map and keeps yesterday: ' + str(tuesday))
+
+    login(page, PINS['parent'], who='parent')
+    page.wait_for_url('**/parent.html')
+    page.wait_for_function("() => !!(window.JU && JU.parentTiles && document.querySelector('#tile-grid [data-open-tile]'))")
+    page.click('#sw-dorian')
+    page.wait_for_function("""() => { const t = document.querySelector('[data-open-tile="today"] .home-tile-status'); return !!(t && t.textContent.indexOf('Map:') === 0); }""")
+    page.set_viewport_size({'width': 390, 'height': 844})
+    check(page.locator('#tile-grid [data-open-tile]').count() == 9, 'dorian tile home is a 3 by 3 grid')
+    check('one' in page.locator('#work-next').inner_text().lower(), 'work on this next names the missed sight word')
+    tops = page.eval_on_selector_all('#tile-grid .home-tile', 'els => els.slice(0, 3).map(e => Math.round(e.getBoundingClientRect().top))')
+    check(max(tops) - min(tops) < 8, 'three tiles share the first row on a phone')
+    plan_shots(page, 'parent-home')
+    page.set_viewport_size({'width': 390, 'height': 844})
+    open_tile(page, 'words')
+    check(page.locator('#dash-home').is_hidden() and page.locator('#kinder-dorian').is_visible(), 'a tile opens its own page')
+    page.click('#tile-jump')
+    page.wait_for_selector('#tile-jump-list:not([hidden])')
+    check(page.locator('#tile-jump-list [data-jump-tile]').count() == 9, 'the jump list names every section')
+    plan_shots(page, 'parent-jump')
+    page.locator('#tile-jump-list [data-jump-tile="tokens"]').click()
+    page.wait_for_selector('#mark-given')
+    check(page.locator('#tile-jump-list').is_hidden() and page.locator('#mark-given').is_visible(), 'the jump list opens the tokens page')
+    check(page.locator('#mark-given').inner_text() == 'Mark as given', 'pending coins can be marked as given')
+    page.click('#mark-given')
+    page.wait_for_selector('[data-token-given="10"]')
+    check(page.locator('[data-token-pending]').get_attribute('data-token-pending') == '0', 'mark as given clears the coins waiting to be handed out')
+    check('2026-12-07: +10 given' in page.locator('#token-ledger').inner_text(), 'the ledger shows the day the coins were earned')
+    again = page.evaluate("async () => JU.daily.markGiven()")
+    check(again['amount'] == 0 and again['totals']['given'] == 10, 'mark as given a second time adds nothing')
+    plan_shots(page, 'parent-tokens', '#tokens-panel')
+
+    open_tile(page, 'settings')
+    with page.expect_download() as dl:
+        page.click('#save-progress')
+    bpath = dl.value.path()
+    saved = json.load(open(bpath))
+    check(saved.get('version') == 8 and saved.get('profiles', {}).get('dorian', {}).get('plan', {}).get('days', {}).get('2026-12-07', {}).get('chest') is True, 'backup version 8 includes the map and the chest')
+    check(any(e.get('kind') == 'given' and e.get('amount') == 10 for e in saved['profiles']['dorian']['plan'].get('ledger') or []), 'backup includes the token ledger')
+    page.evaluate("localStorage.removeItem('ju_dorian_plan_v1')")
+    page.set_input_files('#load-file', bpath)
+    page.wait_for_function("() => (document.getElementById('backup-msg').textContent || '').indexOf('Loaded:') !== -1")
+    restored = page.evaluate("""async () => {
+      const plan = await JU.storage.profile('dorian').getPlan();
+      return { chest: !!(plan.days['2026-12-07'] && plan.days['2026-12-07'].chest), given: JU.daily.totals(plan).given };
+    }""")
+    check(restored == {'chest': True, 'given': 10}, 'loading the backup puts the map and the ledger back')
+    kept = page.evaluate("""async () => {
+      await JU.storage.importAll({ app: 'ju-learning', version: 7, results: [], profiles: { dorian: { kinder: { answers: [], rounds: [] } } } });
+      const plan = await JU.storage.profile('dorian').getPlan();
+      return !!(plan.days['2026-12-07'] && plan.days['2026-12-07'].chest) && JU.daily.totals(plan).given === 10;
+    }""")
+    check(kept, 'a version 7 file with no plan leaves the plan that is already here')
+
+    cards = {
+        'julianna': [
+            ('today', '#flags-julianna'), ('week', '#spelling-julianna'), ('week', '#summary'), ('week', '#trend-card'), ('week', '#week-filter'), ('week', '#empty'),
+            ('skills', '#skills-panel'), ('fixit', '#practice-card'), ('fixit', '#keeps-card'), ('tokens', '#mark-given'), ('tokens', '#token-ledger'),
+            ('words', '#hints-card'), ('words', '#words'), ('words', '#typos'), ('words', '#bygame'), ('words', '#sticker-card'), ('words', '#math-julianna'), ('words', '#reading-julianna'),
+            ('money', '#money-julianna'), ('reports', '#tests'), ('reports', '#proctor'), ('reports', '#export'),
+            ('settings', '#save-progress'), ('settings', '#load-progress'), ('settings', '#email-card'), ('settings', '#ideas-card'), ('settings', '#voice-card'), ('settings', '.storage-note'), ('settings', '#clear'), ('settings', '#reset-stickers'), ('settings', '#backup-banner')
+        ],
+        'dorian': [
+            ('today', '#flags-dorian'), ('today', '#open-dorian'), ('today', '#open-next-stop'), ('today', '#open-free-play'), ('today', '#dorian-progress'),
+            ('week', '#dorian-progress'), ('week', '#week-extra'), ('skills', '#skills-panel'), ('fixit', '#fixit-extra'),
+            ('tokens', '#token-ledger'), ('words', '#kinder-dorian'), ('words', '#kinder-preview-sight'), ('words', '#kinder-preview-hundred'),
+            ('money', '#money-dorian'), ('reports', '#print-week'), ('reports', '#kinder-export'),
+            ('settings', '#record-sounds'), ('settings', '[data-rec-group="sight"]'), ('settings', '#kinder-clear'), ('settings', '#save-progress'), ('settings', '#email-card'), ('settings', '#ideas-card'), ('settings', '#voice-card')
+        ],
+        'family': [
+            ('money', '#open-family'), ('money', '#family-progress'), ('money', '#lessons-table'), ('money', '#flags-family'),
+            ('settings', '#save-progress'), ('settings', '#email-card'), ('settings', '#ideas-card'), ('settings', '#voice-card')
+        ]
+    }
+    for who, pairs in cards.items():
+        page.click('#sw-' + who)
+        page.wait_for_function("""(n) => document.querySelectorAll('#tile-grid [data-open-tile]').length === n""", arg=2 if who == 'family' else 9)
+        opened = None
+        for tile, sel in pairs:
+            if opened != tile:
+                open_tile(page, tile)
+                opened = tile
+            reached = page.evaluate("""(sel) => {
+              const el = document.querySelector(sel);
+              if (!el || el.closest('.tile-off')) return false;
+              const view = el.closest('.profile-view');
+              return !(view && view.hidden);
+            }""", sel)
+            check(reached, who + ' can reach ' + sel + ' from ' + tile)
+            if sel == '#skills-panel' and who != 'family':
+                check('next release' in page.locator('#skills-panel').inner_text().lower(), who + ' skills tile waits for the next release')
+    page.click('#sw-family')
+    page.wait_for_function("() => document.querySelectorAll('#tile-grid [data-open-tile]').length === 2")
+    check(page.locator('#work-next').is_hidden(), 'family home has no work strip')
+    check(page.locator('[data-open-tile="skills"]').count() == 0, 'family has no skills tile')
+    page.goto(BASE + 'family.html')
+    page.wait_for_selector('#hello')
+    check('Money' in page.locator('#hello').inner_text(), 'family home still opens')
+    page.goto(BASE + 'child.html')
+    page.wait_for_selector('.gcard')
+    check(page.locator('.gcard').count() >= 8, 'julianna games home still opens')
+    check(not errs, 'plan d: no page errors: ' + '; '.join(errs[:3]))
+    ctx.close()
 
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox'])
@@ -1435,6 +1688,7 @@ with sync_playwright() as p:
     login(page, PINS['parent'], who='parent')
     page.wait_for_url('**/parent.html')
     check(True, 'parent PIN opens dashboard')
+    open_tile(page, 'words')
     page.wait_for_selector('#words tbody tr')
     rows = page.eval_on_selector_all('#words tbody tr', "trs=>trs.map(r=>[...r.children].map(c=>c.textContent.trim()))")
     top = rows[0][0].replace('\u2022', '')
@@ -1442,9 +1696,12 @@ with sync_playwright() as p:
     check(miss_counts == sorted(miss_counts, reverse=True) and miss_counts[0] > 0, 'dashboard: words sorted by most missed ('+top+')')
     typos = page.inner_text('#typos')
     check(all(t in typos for _, t in wrong_words if t), 'dashboard: exact misspellings shown')
+    open_tile(page, 'fixit')
     check(page.locator('#practice .pcard').count() >= 3, 'dashboard: practice list')
+    open_tile(page, 'reports')
     check('2026' not in page.inner_text('#tests') or '9 of 12' in page.inner_text('#tests'), 'dashboard: test score 9 of 12')
     check('9 of 12' in page.inner_text('#tests'), 'dashboard: test table')
+    open_tile(page, 'settings')
     check('this laptop' in page.inner_text('.storage-note'), 'dashboard: local-only note')
     check(page.locator('#bygame tbody tr').count() >= 6, 'dashboard: by-game rows')
     page.screenshot(path=f'{OUT}/13-dashboard.png')
@@ -1453,6 +1710,7 @@ with sync_playwright() as p:
     check(n_results == 12 * 6, f'localStorage has {n_results} records (expected 72)')
     rec = page.evaluate("JSON.parse(localStorage.getItem('ju_results_v1')).find(r=>r.type==='test')")
     check(all(k in rec for k in ['ts','week','type','word','typed','correct','tries']), 'record has required fields')
+    open_tile(page, 'reports')
     with page.expect_download() as dl:
         page.click('#export')
     path = dl.value.path()
@@ -1465,9 +1723,11 @@ with sync_playwright() as p:
     page.wait_for_selector('.typebox')
     page.goto(BASE + 'parent.html')
     # clear with confirm: cancel first
+    open_tile(page, 'settings')
     page.click('#clear'); page.click('#confirm-cancel')
     check(page.evaluate("JSON.parse(localStorage.getItem('ju_results_v1')).length") == 72, 'clear cancel keeps results')
     page.click('#clear'); page.click('#confirm-ok')
+    open_tile(page, 'week')
     page.wait_for_selector('#empty:not([hidden])')
     check(page.evaluate("localStorage.getItem('ju_results_v1')") is None, 'clear removes results')
     # parent can view games
@@ -1599,6 +1859,7 @@ with sync_playwright() as p:
     # --- dashboard: trend, keeps missing ---
     p3.evaluate("sessionStorage.clear()")
     login(p3, PINS['parent'], who='parent'); p3.wait_for_url('**/parent.html')
+    open_tile(p3, 'week')
     p3.wait_for_selector('#trend svg')
     check(p3.locator('#trend svg').count() == 3, 'trend: three inline SVG charts (test score, words missed, games finished)')
     for key in ['test', 'missed', 'games']:
@@ -1610,11 +1871,14 @@ with sync_playwright() as p:
     p3.locator('#trend-card').scroll_into_view_if_needed()
     p3.locator('#trend-card').screenshot(path=f'{OUT2}/01-dashboard-trend.png')
     p3.screenshot(path=f'{OUT2}/01b-dashboard-top.png')
+    open_tile(p3, 'fixit')
     keeps = p3.eval_on_selector_all('#keeps tbody tr', "trs=>trs.map(r=>[...r.children].map(c=>c.textContent.trim().replace(/\\u2022/g,'')))")
     check(keeps == [['famous', '2', 'fameous']], f'keeps-missing: only the word missed in 2 weeks, with its last typo (faded word hidden) {keeps}')
     p3.locator('#keeps').scroll_into_view_if_needed()
     p3.locator('#keeps').locator('xpath=ancestor::section').screenshot(path=f'{OUT2}/01c-keeps-missing.png')
+    open_tile(p3, 'words')
     check('Review' in p3.inner_text('#bygame'), 'dashboard: Review shows up under games')
+    open_tile(p3, 'settings')
     check('this laptop' in p3.inner_text('.storage-note') and 'backup' in p3.inner_text('.storage-note'), 'dashboard: note says scores live on this laptop and mentions backups')
 
     # --- backup / restore ---
@@ -1624,15 +1888,21 @@ with sync_playwright() as p:
     bj = json.load(open(bpath))
     check(bj['app'] == 'ju-learning' and len(bj['results']) == len(seed) and '2026-10-26' in bj['stickers'], f'backup: JSON has all {len(seed)} results and stickers')
     check(dl.value.suggested_filename.startswith('family-learning-progress-') and dl.value.suggested_filename.endswith('.json'), 'backup: sensible file name')
-    p3.click('#clear'); p3.click('#confirm-ok'); p3.wait_for_selector('#empty:not([hidden])')
+    p3.click('#clear'); p3.click('#confirm-ok')
+    open_tile(p3, 'week')
+    p3.wait_for_selector('#empty:not([hidden])')
+    open_tile(p3, 'settings')
     p3.click('#reset-stickers') if p3.locator('#reset-stickers').count() else None
     check(p3.evaluate("localStorage.getItem('ju_results_v1')") is None, 'backup: results cleared before restore')
     p3.set_input_files('#load-file', bpath)
     p3.wait_for_function(f"document.getElementById('backup-msg').textContent.includes('{len(seed)} new')")
     check(p3.evaluate("JSON.parse(localStorage.getItem('ju_results_v1')).length") == len(seed), 'restore: every result is back')
     check(p3.evaluate("Object.keys(JSON.parse(localStorage.getItem('ju_stickers_v1'))['2026-10-26']).length") >= 1, 'restore: stickers merged back')
+    open_tile(p3, 'fixit')
     p3.wait_for_selector('#keeps tbody tr')
-    check(p3.locator('#trend svg').count() == 3 and 'famous' in p3.inner_text('#keeps').replace('\u2022', ''), 'restore: dashboard redraws from restored data')
+    check('famous' in p3.inner_text('#keeps').replace('\u2022', ''), 'restore: keeps-missing redraws from restored data')
+    open_tile(p3, 'week')
+    check(p3.locator('#trend svg').count() == 3, 'restore: trend redraws from restored data')
     p3.set_input_files('#load-file', bpath)
     p3.wait_for_function("document.getElementById('backup-msg').textContent.includes('0 new')")
     check(p3.evaluate("JSON.parse(localStorage.getItem('ju_results_v1')).length") == len(seed), 'restore twice: merged without duplicating')
@@ -1701,7 +1971,9 @@ with sync_playwright() as p:
           'spelling:review' not in p3.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('ju_stickers_v1')))"), 'review: does not add a sticker box')
     # misses made in review count for the keeps-missing list; a clean second play of a word fades it
     p3.evaluate("sessionStorage.clear()")
-    login(p3, PINS['parent'], who='parent'); p3.wait_for_url('**/parent.html'); p3.wait_for_selector('#keeps tbody tr')
+    login(p3, PINS['parent'], who='parent'); p3.wait_for_url('**/parent.html')
+    open_tile(p3, 'words')
+    p3.wait_for_selector('#keeps tbody tr')
     typos = p3.inner_text('#typos')
     check('wrongg' in typos, 'dashboard: review misspelling appears with the other misspellings')
     # Review order is shuffled. Two right Review answers in a row after the last miss take a word off this list.
@@ -1723,6 +1995,7 @@ with sync_playwright() as p:
     flash_cards(br)
     reading_speed(br)
     kinder_nov16(br)
+    plan_d(br)
 
     check(not errors, 'no console/page errors: ' + '; '.join(errors[:3]))
     br.close()

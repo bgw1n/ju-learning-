@@ -9,9 +9,10 @@
     move: ['push']
   };
   const GROUP_SAY = { reading: 'Reading', math: 'Math', move: 'Move', stars: 'Stars' };
-  const q = new URLSearchParams(location.search).get('g');
+  const params = new URLSearchParams(location.search);
+  const q = params.get('g') || '';
   const group = SHELF[q] ? q : (q === 'stars' ? 'stars' : '');
-  let greeting = group ? GROUP_SAY[group] : 'Hi Dorian! I am so happy you are here. Tap a picture to play!';
+  let greeting = 'Today\'s map. Tap the one that says Go!';
   if (JU.auth.role() === 'parent') document.getElementById('parent-bar').hidden = false;
   const hear = document.getElementById('hear');
   function speak() { try { return JU.speech.say(greeting); } catch (e) { /* no voice on this device: the pictures still work */ } }
@@ -116,29 +117,192 @@
     }
   } catch (e) { /* the shelf still works without the sticker row */ }
 
-  /* Which picture screen is open. The home is only the big buttons. */
-  const home = !group;
-  document.getElementById('kid-hello').hidden = !home;
-  document.getElementById('kid-stage').hidden = !home;
-  document.getElementById('kid-pick').hidden = !home;
-  document.getElementById('kid-shelf').hidden = home;
-  const moneyBox = document.getElementById('kid-money');
-  if (!home) moneyBox.hidden = true;
-  const kinder = document.getElementById('kid-kinder');
-  const path = document.getElementById('kid-starpath');
-  const stick = document.getElementById('kid-stickers');
-  if (group === 'stars') {
-    kinder.hidden = true;
-    path.hidden = path.childElementCount === 0;
-    stick.hidden = stick.childElementCount === 0;
-  } else if (group) {
-    kinder.hidden = false;
-    path.hidden = true;
-    stick.hidden = true;
-    document.querySelectorAll('.kid-game').forEach(g => {
-      const a = g.querySelector('[data-act]');
-      g.hidden = a.dataset.locked === '1' || SHELF[group].indexOf(a.dataset.act) < 0;
+  /* Today's map is the first screen after his PIN. Free play (the old picture home) opens at the chest, or when a grown-up opens it early. */
+  const mapBox = document.getElementById('kid-map');
+  const progressBox = document.getElementById('kid-progress');
+  let today = null;
+  try { today = await JU.daily.ensureToday(); } catch (e) { today = null; }
+  const freeOK = !today || !!(today.freePlay || today.chest);
+  let screen = 'map';
+  if (q === 'progress') screen = 'progress';
+  else if ((q === 'free' || group) && freeOK) screen = 'free';
+  else if ((q === 'free' || group) && !freeOK) { try { history.replaceState(null, '', 'dorian.html'); } catch (e) { /* stay */ } }
+
+  function sayNow(text) { greeting = text; try { return JU.speech.say(text); } catch (e) { return Promise.resolve(); } }
+
+  function paintMap(day) {
+    const D = JU.daily;
+    const done = D.doneCount(day);
+    const coins = Math.min(D.DAY_COINS, Number(day.tokens) || 0);
+    const head = h('div', { class: 'map-top' },
+      h('h1', { class: 'map-title' }, 'Today\'s Map'),
+      h('button', { type: 'button', class: 'map-chip', id: 'map-coins', 'data-today-coins': String(coins), 'aria-label': coins + ' of 10 coins today. Tap for your stars.', onclick: () => { location.href = 'dorian.html?g=progress'; } }, '\uD83E\uDE99 ' + coins + ' of 10'),
+      day.freePlay ? h('a', { class: 'map-free', href: 'dorian.html?g=free', 'data-free-play': '', 'aria-label': 'Free play' }, '\uD83C\uDFE0') : null,
+      h('button', { type: 'button', class: 'map-hear', id: 'map-hear', 'aria-label': 'Hear it again', onclick: () => sayNow(mapLine(day)) }, '\uD83D\uDD0A'));
+    const mission = day.chest ? h('div', { class: 'map-mission', 'data-mission': 'done' },
+      h('div', { class: 'map-chest-open', 'aria-hidden': 'true' }, '\uD83C\uDF81'),
+      h('p', { class: 'map-mission-title' }, 'Mission done'),
+      h('p', { class: 'map-mission-note' }, 'No extra coins. Free play is open.'),
+      h('a', { class: 'map-free-big', href: 'dorian.html?g=free', 'data-free-play': '' }, h('span', { 'aria-hidden': 'true' }, '\uD83C\uDFE0'), ' Free play')) : null;
+    const stops = day.stops.map((s, i) => stopButton(day, s, i));
+    stops.push(chestButton(day));
+    const path = h('div', { class: 'map-path', 'data-map': '', 'data-done': String(done) }, stops);
+    const bonus = bonusPicker(day);
+    const foot = h('p', { class: 'map-foot' }, 'Each stop is 2 coins. The chest gives none.');
+    mapBox.replaceChildren.apply(mapBox, [head, mission, bonus, path, foot].filter(Boolean));
+  }
+
+  function mapLine(day) {
+    if (day.chest) return 'Mission done. Free play is open. The chest gives no extra coins.';
+    const D = JU.daily;
+    const i = D.nextIndex(day);
+    if (i < 0) return 'Tap the treasure chest.';
+    const s = day.stops[i];
+    return s.title + '. ' + (s.detail || '') + '. Tap Go!';
+  }
+
+  function stopButton(day, s, i) {
+    const state = JU.daily.stopState(day, i);
+    const btn = h('button', {
+      type: 'button', class: 'map-stop map-' + state, 'data-stop': s.id, 'data-index': String(i), 'data-state': state, 'data-activity': s.activity || '',
+      'aria-label': s.title + '. ' + (state === 'done' ? 'Done.' : state === 'locked' ? 'Locked.' : 'Go!')
+    },
+      state === 'next' || state === 'open' ? h('span', { class: 'map-go', 'data-go': '' }, 'Go!') : null,
+      state === 'done' ? h('span', { class: 'map-check', 'aria-hidden': 'true' }, '\u2713') : null,
+      state === 'locked' ? h('span', { class: 'map-lock', 'aria-hidden': 'true' }, '\uD83D\uDD12') : null,
+      h('span', { class: 'map-emoji', 'aria-hidden': 'true' }, s.icon || '\u2B50'),
+      h('span', { class: 'map-name' }, s.title),
+      h('span', { class: 'map-detail' }, s.detail || ''),
+      h('span', { class: 'map-coin', 'aria-hidden': 'true' }, '2'));
+    btn.addEventListener('click', () => onStop(day, s, state));
+    return btn;
+  }
+
+  function chestButton(day) {
+    const state = JU.daily.chestState(day);
+    const btn = h('button', {
+      type: 'button', class: 'map-stop map-chest map-' + state, 'data-stop': 'chest', 'data-state': state,
+      'aria-label': state === 'done' ? 'Treasure open. Mission done.' : state === 'next' ? 'Treasure. Go!' : 'Treasure. Locked.'
+    },
+      state === 'next' ? h('span', { class: 'map-go', 'data-go': '' }, 'Go!') : null,
+      state === 'locked' ? h('span', { class: 'map-lock', 'aria-hidden': 'true' }, '\uD83D\uDD12') : null,
+      h('span', { class: 'map-emoji', 'aria-hidden': 'true' }, '\uD83C\uDF81'),
+      h('span', { class: 'map-name' }, 'Treasure'),
+      h('span', { class: 'map-detail' }, state === 'done' ? 'Mission done' : 'Free play'));
+    btn.addEventListener('click', async () => {
+      if (state === 'locked') { wobble(btn); sayNow('Not yet. The chest opens at the end.'); return; }
+      if (state === 'done') { location.href = 'dorian.html?g=free'; return; }
+      await JU.daily.openChest();
+      location.href = 'dorian.html';
     });
+    return btn;
+  }
+
+  function bonusPicker(day) {
+    const stop = day.stops.filter(s => s.id === 'bonus')[0];
+    const i = day.stops.indexOf(stop);
+    if (!stop || stop.done || JU.daily.stopState(day, i) === 'locked') return null;
+    if (JU.daily.nextIndex(day) !== i && JU.daily.stopState(day, i) === 'locked') return null;
+    const show = JU.daily.isUnlocked(day, i) && !stop.done;
+    if (!show) return null;
+    return h('div', { class: 'map-bonus', 'data-bonus': '' },
+      h('p', { class: 'map-bonus-title' }, 'Pick a game'),
+      h('div', { class: 'map-bonus-row' }, (stop.choices || []).map(id => {
+        const g = JU.daily.GAMES[id] || { icon: '\u2B50', title: id };
+        return h('button', { type: 'button', class: 'map-choice', 'data-choice': id, 'aria-label': g.title, onclick: async () => {
+          const r = await JU.daily.chooseBonus(id);
+          if (!r || !r.ok) return;
+          location.href = 'kinder.html?a=' + encodeURIComponent(id) + '&map=bonus';
+        } }, h('span', { class: 'map-emoji', 'aria-hidden': 'true' }, g.icon), h('span', { class: 'map-name' }, g.title));
+      })));
+  }
+
+  function wobble(btn) { btn.classList.remove('map-wiggle'); void btn.offsetWidth; btn.classList.add('map-wiggle'); }
+
+  function onStop(day, s, state) {
+    if (state === 'locked') { const btn = mapBox.querySelector('[data-stop="' + s.id + '"]'); if (btn) wobble(btn); sayNow('Not yet.'); return; }
+    if (s.slot === 'bonus' && !s.done) { sayNow('Pick a game.'); const row = mapBox.querySelector('[data-bonus]'); if (row) row.scrollIntoView({ block: 'nearest' }); return; }
+    const activity = s.activity;
+    if (!activity) { sayNow('Pick a game.'); return; }
+    location.href = 'kinder.html?a=' + encodeURIComponent(activity) + '&map=' + encodeURIComponent(s.id);
+  }
+
+  function paintProgress(plan, day) {
+    const D = JU.daily;
+    const today = D.dateKey();
+    const strip = D.weekStrip(plan, today);
+    const n = D.streak(plan, today);
+    const earned = D.totals(plan, today).earned;
+    const filled = Math.min(D.GOAL, earned);
+    const cells = [];
+    for (let i = 0; i < D.GOAL; i++) cells.push(h('span', { class: 'coin-cell' + (i < filled ? ' on' : ''), 'data-coin': String(i + 1) }));
+    const dots = strip.slice(0, 5).map(x => x.v === '\u2B50' ? '\u25CF' : '\u25CB').join(' ');
+    progressBox.replaceChildren(
+      h('div', { class: 'map-top' },
+        h('h1', { class: 'map-title' }, 'My Stars'),
+        h('a', { class: 'map-free', href: 'dorian.html', 'aria-label': 'Back to the map' }, '\u2B05\uFE0F'),
+        h('button', { type: 'button', class: 'map-hear', 'aria-label': 'Hear it again', onclick: () => sayNow(progressLine(n, filled, day)) }, '\uD83D\uDD0A')),
+      h('div', { class: 'week-strip', 'data-week-strip': '' }, strip.map(x => h('div', { class: 'week-day' + (x.today ? ' is-today' : ''), 'data-week-day': x.date },
+        h('span', { class: 'week-mark' }, x.v), h('span', { class: 'week-name' }, x.d)))),
+      h('div', { class: 'streak-row' },
+        h('span', { class: 'streak-count', 'data-streak': String(n) }, '\uD83D\uDD25 ' + n + (n === 1 ? ' day' : ' days') + ' in a row'),
+        h('span', { class: 'streak-dots', 'aria-hidden': 'true' }, dots)),
+      h('div', { class: 'coin-wrap' },
+        h('div', { class: 'coin-grid', 'data-coin-grid': String(filled), 'aria-label': filled + ' coins toward 100' }, cells),
+        h('div', { class: 'coin-copy' },
+          h('div', { class: 'coin-total', 'data-earned': String(earned) }, '\uD83E\uDE99 ' + Math.min(filled, earned)),
+          h('p', null, 'Each row is 10 coins. Fill all 10 rows to open the big treasure!'),
+          h('p', { 'data-today-line': '' }, 'Today: \uD83E\uDE99 ' + (day ? day.tokens : 0) + ' so far'),
+          filled >= D.GOAL ? h('p', { class: 'map-mission-title' }, 'Treasure!') : h('div', { class: 'map-chest-open' }, '\uD83C\uDFC6'))));
+  }
+
+  function progressLine(n, filled, day) {
+    return 'My stars. ' + n + (n === 1 ? ' day' : ' days') + ' in a row. ' + filled + ' coins toward 100. Today, ' + (day ? day.tokens : 0) + ' so far.';
+  }
+
+  function showFree() {
+    const home = !group;
+    document.getElementById('kid-hello').hidden = !home;
+    document.getElementById('kid-stage').hidden = !home;
+    document.getElementById('kid-pick').hidden = !home;
+    document.getElementById('kid-shelf').hidden = home;
+    const moneyBox = document.getElementById('kid-money');
+    if (!home) moneyBox.hidden = true;
+    const kinder = document.getElementById('kid-kinder');
+    const path = document.getElementById('kid-starpath');
+    const stick = document.getElementById('kid-stickers');
+    if (group === 'stars') {
+      kinder.hidden = true;
+      path.hidden = path.childElementCount === 0;
+      stick.hidden = stick.childElementCount === 0;
+    } else if (group) {
+      kinder.hidden = false;
+      path.hidden = true;
+      stick.hidden = true;
+      document.querySelectorAll('.kid-game').forEach(g => {
+        const a = g.querySelector('[data-act]');
+        g.hidden = a.dataset.locked === '1' || SHELF[group].indexOf(a.dataset.act) < 0;
+      });
+    }
+    greeting = group ? GROUP_SAY[group] : 'Hi Dorian! I am so happy you are here. Tap a picture to play!';
+  }
+
+  mapBox.hidden = screen !== 'map';
+  progressBox.hidden = screen !== 'progress';
+  if (screen === 'free') showFree();
+  else {
+    document.getElementById('kid-hello').hidden = true;
+    document.getElementById('kid-stage').hidden = true;
+    document.getElementById('kid-pick').hidden = true;
+    document.getElementById('kid-shelf').hidden = true;
+    document.getElementById('kid-money').hidden = true;
+  }
+  if (screen === 'map' && today) { paintMap(today); greeting = mapLine(today); }
+  else if (screen === 'map') { mapBox.replaceChildren(h('p', { class: 'kid-soon' }, 'Ask a grown-up.')); }
+  else if (screen === 'progress') {
+    const plan = today ? await JU.daily.load() : { days: {}, ledger: [] };
+    paintProgress(plan, today);
+    greeting = progressLine(JU.daily.streak(plan, JU.daily.dateKey()), Math.min(100, JU.daily.totals(plan, JU.daily.dateKey()).earned), today);
   }
   speak();       // some browsers wait for a tap before they will talk; the big speaker button always works
 })();
