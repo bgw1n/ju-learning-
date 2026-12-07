@@ -1518,9 +1518,75 @@ def plan_d(br):
     check(not errs, 'plan d: no page errors: ' + '; '.join(errs[:3]))
     ctx.close()
 
+def grid_box(page):
+    """Last day column versus the card's padding edge, plus the scroll box."""
+    return page.evaluate("""() => {
+      const card = document.querySelector('#skills-panel');
+      const dates = [...document.querySelectorAll('[data-skill-date]')];
+      const last = dates[dates.length - 1];
+      const cell = [...document.querySelectorAll('[data-skill-cell]')].filter(c => c.dataset.date === last.dataset.skillDate).pop();
+      const cs = getComputedStyle(card);
+      const cr = card.getBoundingClientRect();
+      const limit = cr.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) + 1;
+      const edge = cr.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) - 1;
+      const s = document.querySelector('.skill-scroll');
+      const lr = last.getBoundingClientRect();
+      const br = cell.getBoundingClientRect();
+      s.scrollLeft = s.scrollWidth;
+      const seen = cell.getBoundingClientRect().right <= s.getBoundingClientRect().right + 1;
+      return {
+        date: last.dataset.skillDate,
+        header: last.textContent,
+        headerRight: Math.round(lr.right),
+        cellRight: Math.round(br.right),
+        limit: Math.round(limit),
+        edge: Math.round(edge),
+        inside: lr.left >= edge && lr.right <= limit && br.left >= edge && br.right <= limit,
+        scroll: s.scrollWidth,
+        client: s.clientWidth,
+        seen: seen,
+        page: document.documentElement.scrollWidth
+      };
+    }""")
+
+def go_clear(page, act):
+    """Go! stays off the pictures at laptop, tablet, and phone, including the 1.15 bounce."""
+    page.emulate_media(reduced_motion='no-preference')
+    page.wait_for_timeout(40)
+    for name, w, h in (('1440', 1440, 900), ('1280', 1280, 800), ('tablet', 1024, 768), ('phone', 390, 844)):
+        page.set_viewport_size({'width': w, 'height': h})
+        page.wait_for_timeout(40)
+        bad = page.evaluate("""() => {
+          const root = document.querySelector('.k-screen');
+          const go = root && root.querySelector('[data-go]');
+          const pics = [...document.querySelectorAll('[data-math-board], [data-obj], [data-bundle], [data-opt], .k-wordcard, .k-full, .k-cell')];
+          if (!root || !go || !pics.length) return ['missing'];
+          root.classList.remove('k-ready');
+          void root.offsetWidth;
+          root.classList.add('k-ready');
+          const anims = go.getAnimations();
+          if (!anims.length) return ['no-animation'];
+          const hit = (a, b) => {
+            const A = a.getBoundingClientRect(), B = b.getBoundingClientRect();
+            if (A.width < 2 || A.height < 2 || B.width < 2 || B.height < 2) return false;
+            const gap = 4;
+            return !(A.right <= B.left + gap || B.right <= A.left + gap || A.bottom <= B.top + gap || B.bottom <= A.top + gap);
+          };
+          const bad = [];
+          const times = [0, 240];
+          times.forEach(t => {
+            anims.forEach(a => { try { a.pause(); a.currentTime = t; } catch (e) {} });
+            pics.forEach(p => { if (hit(go, p)) bad.push(String(t)); });
+          });
+          return bad;
+        }""")
+        check(bad == [], act + ' Go stays clear of the pictures at ' + name + ': ' + str(bad))
+    page.emulate_media(reduced_motion='reduce')
+    page.set_viewport_size({'width': 1440, 'height': 900})
+
 def release2(br):
     """Release 2 preview: grid colors, work-next ranking, focus mix, math games that hide the answer, backup version 9."""
-    ctx = br.new_context(viewport={'width': 1440, 'height': 900})
+    ctx = br.new_context(viewport={'width': 1440, 'height': 900}, timezone_id='America/New_York')
     ctx.add_init_script(KINDER_FAKE)
     page = ctx.new_page()
     page.emulate_media(reduced_motion='reduce')
@@ -1528,7 +1594,7 @@ def release2(br):
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(BASE + 'index.html')
     page.evaluate("""() => {
-      sessionStorage.setItem('ju_test_clock', '2026-12-07T15:00:00');
+      sessionStorage.setItem('ju_test_clock', '2026-12-06T23:30:00');
       const answers = [];
       let n = 0;
       const A = (date, activity, item, correct) => answers.push({ id: 'r2-' + (n++), ts: date + 'T15:00:00', session: date, activity: activity, item: item, correct: correct, tries: 1 });
@@ -1586,14 +1652,53 @@ def release2(br):
     check(cell('count', '2026-12-04') == 'a' and cell('count', '2026-12-05') == 'a', 'counting row is amber')
     check(cell('letters', '2026-12-06') == 'r', 'a double miss of the same letter is red')
     check(page.locator('[data-skill-cell]').count() == 112, 'eight skills by fourteen days')
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.wait_for_timeout(80)
+    wide = grid_box(page)
+    check(wide['date'] == '2026-12-06' and 'Su' in wide['header'] and '6' in wide['header'] and 'Mo' not in wide['header'], 'today column is Sunday the 6th, the local day: ' + wide['header'])
+    check(wide['inside'] and wide['scroll'] <= wide['client'] + 2 and wide['page'] <= 1448, 'at 1440 the last column sits inside the card: ' + str(wide))
     page.set_viewport_size({'width': 1280, 'height': 800})
     page.wait_for_timeout(80)
-    check(page.evaluate("() => document.documentElement.scrollWidth") <= 1288, 'the skills grid does not widen the page at 1280')
+    lap = grid_box(page)
+    check(lap['inside'] and lap['scroll'] <= lap['client'] + 2 and lap['page'] <= 1288, 'at 1280 the last column sits inside the card: ' + str(lap))
+    page.set_viewport_size({'width': 1024, 'height': 768})
+    page.wait_for_timeout(80)
+    tab = grid_box(page)
+    check(tab['page'] <= 1032 and tab['scroll'] > tab['client'] and tab['seen'], 'on a tablet the grid scrolls inside the card: ' + str(tab))
     page.set_viewport_size({'width': 390, 'height': 844})
     page.wait_for_timeout(80)
-    phone = page.evaluate("""() => { const s = document.querySelector('.skill-scroll'); return { page: document.documentElement.scrollWidth, scroll: s.scrollWidth, client: s.clientWidth }; }""")
-    check(phone['page'] <= 400 and phone['scroll'] > phone['client'], 'on a phone the grid scrolls inside its card: ' + str(phone))
+    phone = grid_box(page)
+    check(phone['page'] <= 400 and phone['scroll'] > phone['client'] and phone['seen'], 'on a phone the grid scrolls inside its card: ' + str(phone))
+    local = page.evaluate("""async () => {
+      const evening = new Date(2026, 11, 6, 23, 30, 0);
+      const morning = new Date(2026, 11, 7, 0, 30, 0);
+      const iso = evening.toISOString();
+      const ans = [{ ts: iso, activity: 'sight', item: 'one', correct: false }];
+      JU.daily.setClock(() => evening);
+      const sun = JU.daily.skillCell(ans, 'sight', '2026-12-06');
+      const mon = JU.daily.skillCell(ans, 'sight', '2026-12-07');
+      const key = JU.daily.dateKey();
+      const day = await JU.daily.ensureToday();
+      JU.daily.setClock(() => morning);
+      const next = await JU.daily.ensureToday();
+      const plan = await JU.daily.load();
+      JU.daily.setClock(null);
+      return {
+        offset: evening.getTimezoneOffset(),
+        iso: iso.slice(0, 10),
+        key: key,
+        sun: sun.played,
+        mon: mon.played,
+        sunday: day.date,
+        monday: next.date,
+        kept: !!(plan.days['2026-12-06'] && plan.days['2026-12-06'].stops.length === 5),
+        fresh: !!(plan.days['2026-12-07'] && plan.days['2026-12-07'].stops.length === 5 && plan.days['2026-12-07'].stops.every(s => !s.done))
+      };
+    }""")
+    check(local['offset'] == 300 and local['iso'] == '2026-12-07' and local['key'] == '2026-12-06' and local['sun'] == 1 and local['mon'] == 0, 'late Sunday evening stays Sunday even though the UTC instant is Monday: ' + str(local))
+    check(local['sunday'] == '2026-12-06' and local['monday'] == '2026-12-07' and local['kept'] and local['fresh'], 'the map rolls over at local midnight and keeps Sunday: ' + str(local))
     page.set_viewport_size({'width': 1440, 'height': 900})
+    page.evaluate("() => { const s = document.querySelector('.skill-scroll'); if (s) s.scrollLeft = 0; }")
     save_shot(page, 'r2-skills-grid.png', '#skills-panel')
     page.locator('[data-skill="sight"][data-date="2026-12-05"]').click()
     page.wait_for_selector('#skill-detail:not([hidden])')
@@ -1627,6 +1732,7 @@ def release2(br):
     check(mix['len'] == 10 and mix['n'] >= 5 and mix['exact'] >= 3, 'a fix-it round puts at least 5 of 10 on the word and its look-alikes: ' + str(mix))
     check(mix['hint'] == 'open' and mix['hear'] == 1 and mix['focus'] == '1', 'fix-it starts with the hint open')
     check(page.locator('.k-ready [data-go]').inner_text() == 'Go!', 'the focus round shows Go')
+    go_clear(page, 'focus')
     save_shot(page, 'r2-focus-round.png')
 
     def quiet_math(act, level=None):
@@ -1642,6 +1748,7 @@ def release2(br):
         check(not re.search(r'\d', board), act + ' board has no digits before the tap')
         check(not kinder_heard_has_number(page, n), act + ' does not say ' + str(n) + ' before the tap')
         check(page.locator('.k-ready [data-go]').count() == 1, act + ' shows Go')
+        go_clear(page, act + ('' if level is None else ' level ' + str(level)))
         return n
 
     frames_n = quiet_math('frames')

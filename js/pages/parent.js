@@ -540,10 +540,11 @@
     const bits = date => {
       const p = String(date).split('-');
       const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-      return ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate();
+      const dow = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][d.getDay()];
+      return [h('span', { class: 'skill-dow' }, dow), h('span', { class: 'skill-dom' }, String(d.getDate()))];
     };
     const colorName = { g: 'strong', a: 'getting there', r: 'needs work', n: 'not played' };
-    const cols = '9.2rem repeat(' + grid.dates.length + ', minmax(1.7rem, 1fr))';
+    const cols = 'minmax(7.2rem, 9.2rem) repeat(' + grid.dates.length + ', minmax(0, 1fr))';
     const row = (kids, extra) => h('div', Object.assign({ class: 'skill-row', style: 'grid-template-columns:' + cols }, extra || {}), kids);
     const head = row([h('span', { class: 'skill-name' }, 'Skill')].concat(grid.dates.map(date => h('span', { class: 'skill-col' + (date === grid.today ? ' is-today' : ''), 'data-skill-date': date }, bits(date)))), { class: 'skill-row skill-head' });
     const rows = grid.rows.map(r => row([h('span', { class: 'skill-name' }, r.name)].concat(r.cells.map(c => h('button', {

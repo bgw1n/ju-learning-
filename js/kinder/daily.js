@@ -69,6 +69,7 @@
     return new Date();
   }
   function pad(n) { return String(n).padStart(2, '0'); }
+  /* The laptop's calendar day, not the UTC day. Sunday 11pm stays Sunday, and a new map starts at local midnight. */
   function dateKey(d) {
     d = d || now();
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -392,6 +393,7 @@
   }
   function currentSkills() { return skillMap || SKILL_FALLBACK; }
 
+  /* Same local day as dateKey. Stored timestamps are UTC instants; the grid files them on the laptop's day. */
   function answerDate(a) {
     if (!a || !a.ts) return '';
     const d = new Date(a.ts);

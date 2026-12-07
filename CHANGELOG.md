@@ -6,6 +6,9 @@
 - **Fix-it focus rounds.** The Fix-it stop plays a round where at least 5 of the 10 questions are the weak item and its look-alikes, with hints already on.
 - **Ten frames, Groups of 10, and Count by 10s.** These are the New skill on math days, and they are on the Math shelf too. He counts the pictures himself, then taps the number. The question does not say or show the answer. 10 questions, the same level-up rules, and a harder top level.
 - **Backups are version 9** and still include the map, the ledger, and every kindergarten answer, including the new games. A version 1 through 8 file still loads, and loading an older file does not erase answers already on this laptop.
+- **Go! stays off the pictures.** The green Go! sits in its own row above the ten frame, the groups, and count by tens, including while it bounces. It does not cover the pictures on a laptop, a tablet, or a phone.
+- **The skills grid fits the card** on a laptop (1280 and 1440). On a tablet or phone it scrolls sideways inside the card instead of running off the edge.
+- **Days follow the laptop.** A square and the map's new day use the local date, so Sunday late evening stays Sunday and a new map starts at local midnight.
 - This is a preview. The tune-with-real-data step is not in this release. Julianna's spelling weeks are unchanged.
 - Preview, not published yet.
 

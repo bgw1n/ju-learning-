@@ -658,11 +658,14 @@ body.kid .k-opts.k-opts4, .k-opts.k-opts4 { grid-template-columns: repeat(4, min
 .k-screen [data-kind], .k-screen .k-take { width: 100%; align-self: stretch; }
 .k-objs.k-scatter { width: min(520px, 100%); }
 
-/* ---------- v15: the ready cue ---------- */
-.k-cue { position: relative; height: 0; }
-.k-wait-spk { display: none; position: absolute; right: 4px; top: -6px; z-index: 3; width: 56px; height: 56px; border-radius: 50%; border: 3px solid #cfe3f3; background: #fff; font-size: 1.7rem; cursor: pointer; animation: k-pulse 1.2s ease-in-out infinite; }
+/* ---------- v15: the ready cue ----------
+   Go! and the hear-again button live in their own row. The row is tall enough
+   for the 1.15 bounce, so the badge never sits on the ten frame or the pictures. */
+.k-cue { position: relative; display: flex; justify-content: center; align-items: center; height: 0; overflow: visible; }
+.k-ready .k-cue, .k-waiting .k-cue { height: auto; min-height: 5.2rem; padding: 0.45rem 0.4rem 1rem; }
+.k-wait-spk { display: none; position: relative; top: auto; right: auto; z-index: 3; width: 56px; height: 56px; border-radius: 50%; border: 3px solid #cfe3f3; background: #fff; font-size: 1.7rem; cursor: pointer; animation: k-pulse 1.2s ease-in-out infinite; }
 .k-waiting .k-wait-spk { display: inline-flex; align-items: center; justify-content: center; }
-.k-go { display: none; position: absolute; right: 8px; top: -4px; z-index: 3; background: #3f9c5a; color: #fff; font-weight: 800; font-size: 1.4rem; padding: 0.2rem 0.8rem; border-radius: 999px; }
+.k-go { display: none; position: relative; top: auto; right: auto; z-index: 3; line-height: 1.15; white-space: nowrap; transform-origin: center center; background: #3f9c5a; color: #fff; font-weight: 800; font-size: 1.4rem; padding: 0.2rem 0.8rem; border-radius: 999px; }
 .k-ready .k-go { display: inline-block; animation: k-go 1.6s ease-out forwards; }
 @keyframes k-go { 0% { transform: scale(0.4); opacity: 0; } 15% { transform: scale(1.15); opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 @keyframes k-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
@@ -678,7 +681,7 @@ body.kid .k-opts.k-opts4, .k-opts.k-opts4 { grid-template-columns: repeat(4, min
 .k-frame .k-cell { display: flex; align-items: center; justify-content: center; border: 2px dashed #cfe3f3; box-sizing: border-box; }
 .k-frame .k-empty { background: #f7fbff; border: 2px dashed #9bb8cc; font-size: 1.4rem; }
 .k-frame .k-empty.counted { background: #e7f6ea; border-style: solid; border-color: #3f9c5a; }
-.k-bundles { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.7rem; max-width: 760px; margin: 1.4rem auto 0.4rem; }
+.k-bundles { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.7rem; max-width: 760px; margin: 0.45rem auto 0.4rem; }
 .k-bundle { font: inherit; background: #fff; border: 3px solid #3a6e8f; border-radius: 14px; padding: 6px; min-width: 92px; min-height: 64px; cursor: pointer; }
 .k-bundle.counted { background: #e7f6ea; border-color: #2f8f4e; }
 .k-bundle.k-partial, .k-bundle.k-loose { border-style: dashed; }
@@ -1049,18 +1052,22 @@ body.dash h1, body.dash .profile-switch { text-align: center; }
 .tile-sheet .row, .tile-sheet .week-strip { justify-content: center; }
 .tile-sheet .coin-grid, .tile-sheet .fix-list { margin-left: auto; margin-right: auto; }
 .tile-sheet .fix-list { text-align: left; display: inline-block; }
-.skill-scroll { overflow-x: auto; max-width: 100%; margin: 0.4rem auto 0; }
-.skill-grid { display: flex; flex-direction: column; gap: 4px; min-width: 44rem; }
-.skill-row { display: grid; gap: 4px; align-items: center; }
+.skill-scroll { overflow-x: auto; width: 100%; max-width: 100%; min-width: 0; margin: 0.4rem auto 0; padding: 2px 2px 4px; -webkit-overflow-scrolling: touch; }
+.skill-grid { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; }
+.skill-row { display: grid; gap: 4px; align-items: center; min-width: 0; }
 .skill-head { font-size: 0.68rem; color: var(--soft); font-weight: 700; }
+.skill-col { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; line-height: 1.05; text-align: center; }
 .skill-col.is-today { color: #2f6fde; }
-.skill-name { font-size: 0.82rem; font-weight: 700; text-align: left; line-height: 1.15; }
-.skill-cell { width: 100%; aspect-ratio: 1; min-height: 1.6rem; border-radius: 6px; border: 2px solid transparent; padding: 0; cursor: pointer; background: transparent; }
+.skill-name { font-size: 0.82rem; font-weight: 700; text-align: left; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
+.skill-cell { width: 100%; aspect-ratio: 1; min-height: 0; min-width: 0; border-radius: 6px; border: 2px solid transparent; padding: 0; cursor: pointer; background: transparent; }
 .skill-cell.is-g { background: #3caf62; }
 .skill-cell.is-a { background: #e6a317; }
 .skill-cell.is-r { background: #e15b5b; }
 .skill-cell.is-n { background: transparent; border: 2px dashed #b7c4d0; }
-.skill-cell.is-today { outline: 2px solid #2f6fde; outline-offset: 1px; }
+.skill-cell.is-today { outline: 2px solid #2f6fde; outline-offset: -3px; }
+@media (max-width: 1099px) {
+  .skill-grid, .skill-row { width: 46rem; min-width: 46rem; }
+}
 .skill-legend { font-size: 0.85rem; color: var(--soft); max-width: 40rem; margin: 0.7rem auto 0; }
 .skill-detail { text-align: left; max-width: 36rem; margin: 0.8rem auto 0; padding: 0.8rem 1rem; border-radius: 14px; background: #f4f7fb; }
 .skill-detail[hidden] { display: none !important; }
