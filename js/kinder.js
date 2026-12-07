@@ -32,7 +32,8 @@
     ACTIVITIES: { letters: { code: 1, title: 'Letter sounds' }, build: { code: 2, title: 'Build a word' },
       sight: { code: 3, title: 'Sight words' }, count: { code: 4, title: 'Count to 30' }, add: { code: 5, title: 'Add it up' }, warmup: { code: 6, title: 'Warm-up' }, more: { code: 7, title: 'Which has more?' }, look: { code: 8, title: 'Look and tap' },
       rhyme: { code: 9, title: 'Rhyme' }, shapes: { code: 10, title: 'Shapes' }, push: { code: 11, title: 'Push or pull' }, take: { code: 12, title: 'Take away' },
-      rsort: { code: 13, title: 'Rhyme sort' }, who: { code: 14, title: 'Who is it?' }, sort: { code: 15, title: 'Sort' }, graph: { code: 16, title: 'Picture graph' }, cal: { code: 17, title: 'Yesterday and tomorrow' }, hundred: { code: 18, title: 'Missing number' } },
+      rsort: { code: 13, title: 'Rhyme sort' }, who: { code: 14, title: 'Who is it?' }, sort: { code: 15, title: 'Sort' }, graph: { code: 16, title: 'Picture graph' }, cal: { code: 17, title: 'Yesterday and tomorrow' }, hundred: { code: 18, title: 'Missing number' },
+      frames: { code: 19, title: 'Ten frames' }, groups: { code: 20, title: 'Groups of 10' }, tens: { code: 21, title: 'Count by 10s' } },
     STICKERS: ['\uD83D\uDC36', '\uD83D\uDC31', '\uD83E\uDD84', '\uD83D\uDC22', '\uD83D\uDC20', '\uD83E\uDD8B', '\uD83D\uDC1D', '\uD83E\uDD81', '\uD83D\uDC27', '\uD83D\uDC3C', '\uD83E\uDD89', '\uD83D\uDC19']
   };
   const byTs = (a, b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0;

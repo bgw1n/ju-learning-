@@ -111,8 +111,8 @@
     return m;
   }
 
-  const KINDER_ACTIVITIES = ['letters', 'build', 'sight', 'count', 'add', 'warmup', 'more', 'look', 'rhyme', 'shapes', 'push', 'take', 'rsort', 'who', 'sort', 'graph', 'cal', 'hundred'];       // (v18 adds rhyme sort, who, sort, graph, calendar, missing number; backup shape stays version 7)
-  const KINDER_LEVELED = ['letters', 'build', 'sight', 'count', 'add', 'more', 'look', 'rhyme', 'shapes', 'push', 'take', 'rsort', 'who', 'sort', 'graph', 'cal', 'hundred'];       // same kinder shape as v14; backup version stays 7
+  const KINDER_ACTIVITIES = ['letters', 'build', 'sight', 'count', 'add', 'warmup', 'more', 'look', 'rhyme', 'shapes', 'push', 'take', 'rsort', 'who', 'sort', 'graph', 'cal', 'hundred', 'frames', 'groups', 'tens'];       // (v21 adds ten frames, groups of 10, count by 10s; backup file is version 9)
+  const KINDER_LEVELED = ['letters', 'build', 'sight', 'count', 'add', 'more', 'look', 'rhyme', 'shapes', 'push', 'take', 'rsort', 'who', 'sort', 'graph', 'cal', 'hundred', 'frames', 'groups', 'tens'];       // v21: the three new math games level up with the others
   function kinderClean(v) {
     const k = { answers: [], rounds: [] };
     if (isObj(v)) {
@@ -569,7 +569,9 @@
     async getLastBackup() { const v = read(BACKUP_KEY, null); return typeof v === 'string' && !isNaN(new Date(v)) ? v : null; },
     async setLastBackup(iso) { write(BACKUP_KEY, iso || new Date().toISOString()); return iso; },
 
-    /* ---- the backup file (version 8; versions 1 to 7 still load) ----
+    /* ---- the backup file (version 9; versions 1 to 8 still load) ----
+       Version 9 adds three kindergarten games inside the existing kinder blob: frames, groups, and tens.
+       A version 8 or older file has none of those answers. Loading it still works, and it does not erase answers already on this laptop.
        Version 8 adds profiles.dorian.plan: the daily map, daily records and the token ledger.
        A version 7 or older file has no plan. Loading it still works, and it does not erase a plan already on this laptop.
        Version 7 may also include "math" (Julianna's Math Fact Flash Cards: { rounds: [...] })
@@ -586,7 +588,7 @@
          profiles: { dorian: { results, stickers, hints, flags, money, kinder }, family: { results, stickers, hints, lessons } } } */
     async exportAll(opts) {
       opts = opts || {};
-      const out = { app: 'ju-learning', version: 8, exportedAt: new Date().toISOString(),
+      const out = { app: 'ju-learning', version: 9, exportedAt: new Date().toISOString(),
         results: await stores.julianna.getResults(), stickers: await stores.julianna.getStickers(), hints: await stores.julianna.getHints(),
         flags: await stores.julianna.getFlags(), money: await stores.julianna.getMoney(),
         math: await stores.julianna.getMath(),
@@ -602,7 +604,7 @@
       if (opts.recordings !== false && window.JU.recordings && JU.recordings.supported) { try { out.recordings = await JU.recordings.exportAll(); } catch (e) { out.recordings = []; } }
       return out;
     },
-    /* True when a parsed file looks like one of our backups (version 1 through 8). */
+    /* True when a parsed file looks like one of our backups (version 1 through 9). */
     isBackup(data) {
       return isObj(data) && data.app === 'ju-learning' && (Array.isArray(data.results) || isObj(data.profiles));
     },

@@ -533,6 +533,45 @@
     document.body.appendChild(a); a.click(); a.remove();
   }
 
+  function skillsSheet(grid) {
+    const D = JU.daily;
+    const sheet = function () { return h('div', { class: 'tile-sheet' }, Array.prototype.slice.call(arguments)); };
+    if (!grid || D.skillStatus(grid) === 'Nothing yet') return sheet(h('h2', null, 'Skills grid'), h('p', null, 'Nothing yet'));
+    const bits = date => {
+      const p = String(date).split('-');
+      const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      return ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate();
+    };
+    const colorName = { g: 'strong', a: 'getting there', r: 'needs work', n: 'not played' };
+    const cols = '9.2rem repeat(' + grid.dates.length + ', minmax(1.7rem, 1fr))';
+    const row = (kids, extra) => h('div', Object.assign({ class: 'skill-row', style: 'grid-template-columns:' + cols }, extra || {}), kids);
+    const head = row([h('span', { class: 'skill-name' }, 'Skill')].concat(grid.dates.map(date => h('span', { class: 'skill-col' + (date === grid.today ? ' is-today' : ''), 'data-skill-date': date }, bits(date)))), { class: 'skill-row skill-head' });
+    const rows = grid.rows.map(r => row([h('span', { class: 'skill-name' }, r.name)].concat(r.cells.map(c => h('button', {
+      type: 'button',
+      class: 'skill-cell is-' + c.color + (c.date === grid.today ? ' is-today' : ''),
+      'data-skill-cell': '', 'data-color': c.color, 'data-date': c.date, 'data-skill': r.id,
+      'data-miss': String((c.misses || []).reduce((n, m) => n + m.n, 0)),
+      'aria-label': r.name + ', ' + c.date + ', ' + (colorName[c.color] || c.color),
+      onclick: () => {
+        const box = document.getElementById('skill-detail');
+        if (!box) return;
+        box.hidden = false;
+        const misses = c.misses || [];
+        box.replaceChildren(
+          h('h3', null, r.name + ' on ' + c.date),
+          c.color === 'n' ? h('p', null, 'Not played.')
+            : (misses.length
+              ? h('ul', { class: 'skill-misses' }, misses.map(m => h('li', { 'data-miss-item': m.item }, D.spotLabel(m) + (m.n > 1 ? ' (' + m.n + ' misses)' : ''))))
+              : h('p', null, 'No misses that day.')));
+      }
+    }, ''))), { 'data-skill-row': r.id }));
+    return sheet(
+      h('h2', null, 'Skills grid'),
+      h('div', { class: 'skill-scroll' }, h('div', { class: 'skill-grid', 'data-skill-grid': String(grid.dates.length) }, [head].concat(rows))),
+      h('p', { class: 'skill-legend' }, 'Green is 85% or more right on the first try. Amber is 60 to 84%. Red is under 60%, or the same item missed twice. A dashed square was not played.'),
+      h('div', { id: 'skill-detail', class: 'skill-detail', hidden: true }));
+  }
+
   async function refreshHome() {
     const D = JU.daily;
     let plan = { days: {}, ledger: [] };
@@ -540,7 +579,15 @@
     const today = D.dateKey();
     const day = plan.days[today];
     const tot = D.totals(plan, today);
-    const spots = day ? D.weakSpots((await JU.storage.profile('dorian').getKinder()).answers || []) : [];
+    let skillAnswers = [];
+    let grid = null;
+    let ranked = [];
+    if (profile !== 'family') {
+      try { await D.loadSkills(); } catch (e) { /* the grid uses the fallback map */ }
+      try { skillAnswers = (await JU.storage.profile(profile).getKinder()).answers || []; } catch (e) { skillAnswers = []; }
+      grid = D.skillGrid(skillAnswers, today);
+      if (profile === 'dorian') ranked = D.workNext(skillAnswers);
+    }
     const last = await JU.storage.getLastBackup();
     const counts = await JU.storage.counts();
     const flags = {
@@ -591,7 +638,7 @@
       const done = day ? D.doneCount(day) : 0;
       status.today = 'Map: ' + done + ' of 5 stops';
       status.week = weekLine(dWeekN, dStreak);
-      status.fixit = spots.length ? spots.length + ' to practice' : 'Nothing yet';
+      status.fixit = ranked.length ? ranked.length + ' to practice' : 'Nothing yet';
       status.tokens = tot.earned ? (tot.pending ? tot.pending + ' to hand out' : 'All given') : 'Nothing yet';
       status.words = kinderAnswers ? 'Kindergarten games' : 'Nothing yet';
       status.money = counts.dorian.money.done ? counts.dorian.money.done + ' activities done' : 'Nothing yet';
@@ -609,9 +656,10 @@
       status.money = counts.julianna.money.done ? counts.julianna.money.done + ' activities done' : 'Nothing yet';
       status.reports = tests ? tests + (tests === 1 ? ' test result' : ' test results') : 'Nothing yet';
     }
+    if (profile !== 'family') status.skills = grid ? D.skillStatus(grid) : 'Nothing yet';
     const workItems = profile === 'dorian'
-      ? spots.slice(0, 3).map(s => s.label)
-      : practiceWords.slice(0, 3).map(p => p.word);
+      ? ranked.map(s => ({ label: s.label, item: s.item, tone: s.tone, skill: s.skill }))
+      : practiceWords.slice(0, 3).map(p => ({ label: p.word, item: '', tone: '', skill: '' }));
     const work = document.getElementById('work-next');
     if (profile === 'family') {
       work.hidden = true;
@@ -619,7 +667,11 @@
     } else {
       work.hidden = false;
       work.replaceChildren(h('div', { class: 'work-kicker' }, 'Work on this next'),
-        workItems.length ? h('div', { class: 'work-row' }, workItems.map((label, i) => h('button', { type: 'button', class: 'work-chip' + (i < 2 ? ' is-hot' : ''), onclick: () => openTile('fixit') }, (i + 1) + ' ' + label))) : h('p', null, 'Nothing yet'));
+        workItems.length ? h('div', { class: 'work-row' }, workItems.map((s, i) => h('button', {
+          type: 'button', class: 'work-chip' + (s.tone === 'amber' ? ' is-amber' : ((s.tone === 'red' || (!s.tone && i < 2)) ? ' is-hot' : '')),
+          'data-work-item': s.item || null, 'data-work-tone': s.tone || null, 'data-work-skill': s.skill || null,
+          onclick: () => openTile('fixit')
+        }, (i + 1) + ' ' + s.label))) : h('p', null, 'Nothing yet'));
     }
     document.getElementById('tile-grid').replaceChildren(...tileList().map(t => h('button', {
       type: 'button', class: 'home-tile', 'data-open-tile': t.id, 'data-tile-status': status[t.id] || ''
@@ -629,7 +681,7 @@
     const strip = profile === 'dorian' ? dStrip : jStrip;
     const streakN = profile === 'dorian' ? dStreak : jStreak;
     const fixItems = profile === 'dorian'
-      ? spots.slice(0, 6).map(s => ({ title: s.label, note: 'Missed ' + s.misses + ' on the first try. ' + s.advice }))
+      ? ranked.map(s => ({ title: s.label, note: (s.tone === 'red' ? 'Red' : 'Amber') + ' on recent days. ' + (D.ADVICE[s.activity] || 'Play this game. It brings back what he missed.') }))
       : practiceWords.slice(0, 6).map(p => ({ title: p.word, note: 'Missed ' + (p.n - p.ok) + ' of ' + p.n + '.' }));
     const showTokens = profile === 'dorian';
     const tokenView = showTokens ? tot : { pending: 0, given: 0, earned: 0, today: 0 };
@@ -645,9 +697,7 @@
       h('h2', null, 'This week'),
       h('div', { class: 'week-strip', 'data-week-strip': '' }, strip.map(x => h('div', { class: 'week-day' + (x.today ? ' is-today' : ''), 'data-week-day': x.date }, h('span', { class: 'week-mark' }, x.v), h('span', { class: 'week-name' }, x.d)))),
       h('p', { 'data-streak': String(streakN) }, 'Streak: ' + streakN + (streakN === 1 ? ' day' : ' days'))));
-    document.getElementById('skills-panel').replaceChildren(sheet(
-      h('h2', null, 'Skills grid'),
-      h('p', null, 'The skills-by-day grid is in the next release. Work on this next, on the home screen, ranks missed first tries.')));
+    document.getElementById('skills-panel').replaceChildren(skillsSheet(grid));
     document.getElementById('fixit-extra').replaceChildren(sheet(
       h('h2', null, 'Fix-it list'),
       fixItems.length ? h('ol', { class: 'fix-list' }, fixItems.map(s => h('li', null, h('strong', null, s.title), h('div', { class: 'note' }, s.note)))) : h('p', null, 'Nothing yet')));

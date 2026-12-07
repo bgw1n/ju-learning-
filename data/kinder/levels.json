@@ -169,6 +169,33 @@
     "missing number up to 50",
     "missing number up to 100, the blank can be first or last"
    ]
+  },
+  "frames": {
+   "levels": 3,
+   "title": "Ten frames",
+   "labels": [
+    "how many more make ten, up to 4 empty",
+    "how many more make ten, up to 9 empty",
+    "empty spots scattered in the frame"
+   ]
+  },
+  "groups": {
+   "levels": 3,
+   "title": "Groups of 10",
+   "labels": [
+    "1 to 4 full groups",
+    "1 to 8 full groups",
+    "full groups plus one group that is not full"
+   ]
+  },
+  "tens": {
+   "levels": 3,
+   "title": "Count by 10s",
+   "labels": [
+    "count by tens up to 50",
+    "count by tens up to 100",
+    "groups scattered, plus one picture that is not a group"
+   ]
   }
  }
 }

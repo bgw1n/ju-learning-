@@ -38,6 +38,7 @@
     ctx.hintCount = ctx.hintCount || 0;
     ctx.pinFails = ctx.pinFails || 0;
     const st = { wrongs: [], earned: 0, flagged: false, unlocked: false, how: null, used: false, closed: false, capped: false, pin: false, pinMsg: '' };
+    if (ctx.hintsOpen) { st.unlocked = true; st.how = 'focus'; }
     let last = api.now();
     const box = h('div', { class: 'hintbox' });
 

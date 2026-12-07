@@ -593,7 +593,7 @@ def kinder_nov16(br):
     ids = [a.get('id') for a in backup.get('answers', [])]
     check(ids.count('v5-count') == 1 and 'v7-new' in ids and 'nope' not in ids, 'v5 and v7 backups restore without duplicating or keeping unknown games')
     check(backup['levels'].get('build') == 5 and backup['levels'].get('letters') == 3 and backup['levels'].get('hundred') == 2, 'a backup never lowers a level: ' + str(backup.get('levels')))
-    check(exported.get('version') == 8 and exported.get('profiles', {}).get('dorian', {}).get('kinder', {}).get('levels', {}).get('build') == 5, 'new backups stay version 8')
+    check(exported.get('version') == 9 and exported.get('profiles', {}).get('dorian', {}).get('kinder', {}).get('levels', {}).get('build') == 5, 'new backups stay version 9')
     check(not errs, 'kindergarten week: no page errors: ' + '; '.join(errs[:3]))
     ctx.close()
 
@@ -731,7 +731,7 @@ def flash_cards(br):
         page.click('#save-progress')
     bpath = dl.value.path()
     bj = json.load(open(bpath))
-    check(bj.get('version') == 8 and isinstance(bj.get('math'), dict) and len(bj['math'].get('rounds') or []) == int(rounds), 'backup: version 8 includes the flash-card rounds')
+    check(bj.get('version') == 9 and isinstance(bj.get('math'), dict) and len(bj['math'].get('rounds') or []) == int(rounds), 'backup: version 9 includes the flash-card rounds')
     saved_rounds = bj['math']['rounds']
     page.evaluate("localStorage.removeItem('ju_math_v1')")
     page.set_input_files('#load-file', bpath)
@@ -1058,7 +1058,7 @@ def reading_speed(br):
         page.click('#save-progress')
     bpath = dl.value.path()
     bj = json.load(open(bpath))
-    check(bj.get('version') == 8 and isinstance(bj.get('reading'), dict) and len(bj['reading'].get('rounds') or []) == 1 and bj['reading'].get('flashWpm') == 75, 'backup: version 8 includes the reading round and flash speed')
+    check(bj.get('version') == 9 and isinstance(bj.get('reading'), dict) and len(bj['reading'].get('rounds') or []) == 1 and bj['reading'].get('flashWpm') == 75, 'backup: version 9 includes the reading round and flash speed')
     check(bj['reading']['rounds'][0].get('compCorrect') == 2, 'backup: the reading round keeps the comprehension score')
     page.evaluate("localStorage.removeItem('ju_reading_v1')")
     page.set_input_files('#load-file', bpath)
@@ -1277,7 +1277,7 @@ def plan_shots(page, name, scroll=None, tags=None):
         check(over <= 1, '%s %s fits without sideways scrolling (%s px)' % (name, tag, over))
 
 def plan_d(br):
-    """Release 1: map order, coins, the ledger, Mark as given, the tile home, and backup version 8."""
+    """Release 1: map order, coins, the ledger, Mark as given, the tile home, and backup version 9."""
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True)
     ctx.add_init_script(KINDER_FAKE)
     page = ctx.new_page()
@@ -1403,7 +1403,7 @@ def plan_d(br):
       const day = plan.days[key];
       return { key, activity: day.stops.filter(s => s.id === 'new')[0].activity, done: day.stops.filter(s => s.done).length, monday: !!(plan.days['2026-12-07'] && plan.days['2026-12-07'].chest) };
     }""")
-    check(tuesday == {'key': '2026-12-08', 'activity': 'add', 'done': 0, 'monday': True}, 'a new day starts a fresh map and keeps yesterday: ' + str(tuesday))
+    check(tuesday == {'key': '2026-12-08', 'activity': 'frames', 'done': 0, 'monday': True}, 'a new day starts a fresh map and keeps yesterday: ' + str(tuesday))
 
     login(page, PINS['parent'], who='parent')
     page.wait_for_url('**/parent.html')
@@ -1449,7 +1449,7 @@ def plan_d(br):
         page.click('#save-progress')
     bpath = dl.value.path()
     saved = json.load(open(bpath))
-    check(saved.get('version') == 8 and saved.get('profiles', {}).get('dorian', {}).get('plan', {}).get('days', {}).get('2026-12-07', {}).get('chest') is True, 'backup version 8 includes the map and the chest')
+    check(saved.get('version') == 9 and saved.get('profiles', {}).get('dorian', {}).get('plan', {}).get('days', {}).get('2026-12-07', {}).get('chest') is True, 'backup version 9 includes the map and the chest')
     check(any(e.get('kind') == 'given' and e.get('amount') == 10 for e in saved['profiles']['dorian']['plan'].get('ledger') or []), 'backup includes the token ledger')
     page.evaluate("localStorage.removeItem('ju_dorian_plan_v1')")
     page.set_input_files('#load-file', bpath)
@@ -1501,8 +1501,10 @@ def plan_d(br):
               return !(view && view.hidden);
             }""", sel)
             check(reached, who + ' can reach ' + sel + ' from ' + tile)
-            if sel == '#skills-panel' and who != 'family':
-                check('next release' in page.locator('#skills-panel').inner_text().lower(), who + ' skills tile waits for the next release')
+            if sel == '#skills-panel' and who == 'julianna':
+                check('nothing yet' in page.locator('#skills-panel').inner_text().lower() and 'next release' not in page.locator('#skills-panel').inner_text().lower(), 'julianna skills tile says nothing yet')
+            if sel == '#skills-panel' and who == 'dorian':
+                check('sight words' in page.locator('#skills-panel').inner_text().lower() and 'next release' not in page.locator('#skills-panel').inner_text().lower(), 'dorian skills tile shows the grid')
     page.click('#sw-family')
     page.wait_for_function("() => document.querySelectorAll('#tile-grid [data-open-tile]').length === 2")
     check(page.locator('#work-next').is_hidden(), 'family home has no work strip')
@@ -1514,6 +1516,210 @@ def plan_d(br):
     page.wait_for_selector('.gcard')
     check(page.locator('.gcard').count() >= 8, 'julianna games home still opens')
     check(not errs, 'plan d: no page errors: ' + '; '.join(errs[:3]))
+    ctx.close()
+
+def release2(br):
+    """Release 2 preview: grid colors, work-next ranking, focus mix, math games that hide the answer, backup version 9."""
+    ctx = br.new_context(viewport={'width': 1440, 'height': 900})
+    ctx.add_init_script(KINDER_FAKE)
+    page = ctx.new_page()
+    page.emulate_media(reduced_motion='reduce')
+    errs = []
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    page.goto(BASE + 'index.html')
+    page.evaluate("""() => {
+      sessionStorage.setItem('ju_test_clock', '2026-12-07T15:00:00');
+      const answers = [];
+      let n = 0;
+      const A = (date, activity, item, correct) => answers.push({ id: 'r2-' + (n++), ts: date + 'T15:00:00', session: date, activity: activity, item: item, correct: correct, tries: 1 });
+      const miss = (date, activity, item, k) => { for (let i = 0; i < k; i++) A(date, activity, item, false); };
+      const hit = (date, activity, item, k) => { for (let i = 0; i < k; i++) A(date, activity, item, true); };
+      miss('2026-12-04', 'sight', 'one', 3);
+      miss('2026-12-05', 'sight', 'one', 3);
+      hit('2026-12-06', 'sight', 'the', 9);
+      miss('2026-12-06', 'sight', 'we', 1);
+      miss('2026-12-04', 'shapes', 'circle', 2);
+      miss('2026-12-06', 'shapes', 'circle', 2);
+      hit('2026-12-04', 'count', '1', 6);
+      ['2', '3', '4', '5'].forEach(x => miss('2026-12-04', 'count', x, 1));
+      hit('2026-12-05', 'count', '1', 7);
+      ['4', '6', '7'].forEach(x => miss('2026-12-05', 'count', x, 1));
+      miss('2026-12-06', 'letters', 'b', 2);
+      localStorage.setItem('ju_dorian_kinder_v1', JSON.stringify({ answers: answers, rounds: [], stars: [], levels: {} }));
+    }""")
+    login(page, PINS['parent'], who='parent')
+    page.wait_for_url('**/parent.html')
+    page.wait_for_function("() => !!(window.JU && JU.parentTiles && document.querySelector('#tile-grid [data-open-tile]'))")
+    page.click('#sw-dorian')
+    page.wait_for_function("""() => { const t = document.querySelector('[data-open-tile="today"] .home-tile-status'); return !!(t && t.textContent.indexOf('Map:') === 0); }""")
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    bounds = page.evaluate("""() => {
+      const D = JU.daily;
+      const A = (activity, item, correct) => ({ ts: '2026-12-01T15:00:00', activity: activity, item: item, correct: !!correct });
+      const many = (k, activity, item, correct) => Array.from({ length: k }, () => A(activity, item, correct));
+      const green = many(9, 'shapes', 'star', true).concat([A('shapes', 'heart', false)]);
+      const amber = many(6, 'count', '1', true).concat(['2', '3', '4', '5'].map(x => A('count', x, false)));
+      const red = many(5, 'count', '1', true).concat(['2', '3', '4', '5', '6'].map(x => A('count', x, false)));
+      const dbl = many(8, 'rhyme', 'sun', true).concat([A('rhyme', 'bug', false), A('rhyme', 'bug', false)]);
+      return {
+        g: D.skillCell(green, 'shapes', '2026-12-01').color,
+        a: D.skillCell(amber, 'count', '2026-12-01').color,
+        r: D.skillCell(red, 'count', '2026-12-01').color,
+        d: D.skillCell(dbl, 'rhyme', '2026-12-01').color,
+        n: D.skillCell([], 'sight', '2026-12-01').color,
+        math: [D.mathActivity('2026-12-08'), D.mathActivity('2026-12-10'), D.mathActivity('2026-12-15')]
+      };
+    }""")
+    check(bounds['g'] == 'g' and bounds['a'] == 'a' and bounds['r'] == 'r' and bounds['d'] == 'r' and bounds['n'] == 'n', 'skill colors: 85 green, 60 amber, under 60 red, a double miss is red, an empty day is dashed: ' + str(bounds))
+    check(bounds['math'] == ['frames', 'groups', 'tens'], 'math days rotate ten frames, groups, then count by tens: ' + str(bounds['math']))
+    chips = page.evaluate("""() => [...document.querySelectorAll('#work-next [data-work-item]')].map(b => b.dataset.workSkill + ':' + b.dataset.workTone + ':' + b.dataset.workItem)""")
+    check(chips == ['sight:red:one', 'shapes:red:circle', 'count:amber:4'], 'work on this next ranks two red skills, then amber: ' + str(chips))
+    check('letters' not in str(chips), 'a skill red on only one of the last three days stays off the strip')
+    check(page.locator('[data-open-tile="skills"] .home-tile-status').inner_text() == '2 red, 1 amber', 'the skills tile summarizes the latest square of each skill')
+    save_shot(page, 'r2-work-next.png', '#work-next')
+    open_tile(page, 'skills')
+    page.wait_for_selector('[data-skill-grid]')
+    def cell(skill, date):
+        return page.locator('[data-skill="%s"][data-date="%s"]' % (skill, date)).get_attribute('data-color')
+    check(cell('sight', '2026-12-04') == 'r' and cell('sight', '2026-12-05') == 'r' and cell('sight', '2026-12-06') == 'g', 'sight row is red, red, then green')
+    check(cell('shapes', '2026-12-04') == 'r' and cell('shapes', '2026-12-05') == 'n' and cell('shapes', '2026-12-06') == 'r', 'shapes row is red, not played, red')
+    check(cell('count', '2026-12-04') == 'a' and cell('count', '2026-12-05') == 'a', 'counting row is amber')
+    check(cell('letters', '2026-12-06') == 'r', 'a double miss of the same letter is red')
+    check(page.locator('[data-skill-cell]').count() == 112, 'eight skills by fourteen days')
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    page.wait_for_timeout(80)
+    check(page.evaluate("() => document.documentElement.scrollWidth") <= 1288, 'the skills grid does not widen the page at 1280')
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.wait_for_timeout(80)
+    phone = page.evaluate("""() => { const s = document.querySelector('.skill-scroll'); return { page: document.documentElement.scrollWidth, scroll: s.scrollWidth, client: s.clientWidth }; }""")
+    check(phone['page'] <= 400 and phone['scroll'] > phone['client'], 'on a phone the grid scrolls inside its card: ' + str(phone))
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    save_shot(page, 'r2-skills-grid.png', '#skills-panel')
+    page.locator('[data-skill="sight"][data-date="2026-12-05"]').click()
+    page.wait_for_selector('#skill-detail:not([hidden])')
+    check('one' in page.locator('#skill-detail').inner_text().lower() and page.locator('#skill-detail [data-miss-item="one"]').count() == 1, 'tapping a red square lists that day\'s missed sight word')
+    save_shot(page, 'r2-skill-panel.png', '#skills-panel')
+    page.click('#sw-julianna')
+    page.wait_for_function("""() => { const t = document.querySelector('[data-open-tile="skills"] .home-tile-status'); return !!(t && t.textContent.trim() === 'Nothing yet'); }""")
+    open_tile(page, 'skills')
+    check(page.locator('#skills-panel').inner_text().strip().endswith('Nothing yet') or 'Nothing yet' in page.locator('#skills-panel').inner_text(), 'julianna skills panel says nothing yet')
+    check(page.locator('[data-skill-cell]').count() == 0, 'julianna has the same skills card with no squares yet')
+
+    login(page, PINS['dorian'], who='dorian')
+    page.wait_for_url('**/dorian.html')
+    page.wait_for_selector('[data-stop="fix"]')
+    fix = page.evaluate("""async () => { const day = (await JU.daily.load()).days[JU.daily.dateKey()]; const s = day.stops.filter(x => x.id === 'fix')[0]; return { activity: s.activity, item: s.item }; }""")
+    check(fix == {'activity': 'sight', 'item': 'one'}, 'the map fix-it stop is the same item as the strip: ' + str(fix))
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.goto(BASE + 'kinder.html?a=sight&map=fix&focus=one')
+    page.wait_for_selector('[data-start]', timeout=20000)
+    page.click('[data-start]')
+    page.wait_for_selector('.k-ready [data-go]', timeout=20000)
+    mix = page.evaluate("""async () => {
+      const sight = await JU.kinder.loadSight();
+      const likes = JU.kinder.focusLikes('sight', 'one', { sight: sight });
+      const family = { one: true };
+      likes.forEach(w => { family[w] = true; });
+      const q = window.__juFocusQueue || [];
+      const box = document.querySelector('.hintbox');
+      return { len: q.length, n: q.filter(id => family[id]).length, exact: q.filter(id => id === 'one').length, likes: likes, hint: box ? box.dataset.state : '', hear: document.querySelector('[data-hint-hear]') ? 1 : 0, focus: document.querySelector('[data-focus]') ? '1' : '' };
+    }""")
+    check(mix['len'] == 10 and mix['n'] >= 5 and mix['exact'] >= 3, 'a fix-it round puts at least 5 of 10 on the word and its look-alikes: ' + str(mix))
+    check(mix['hint'] == 'open' and mix['hear'] == 1 and mix['focus'] == '1', 'fix-it starts with the hint open')
+    check(page.locator('.k-ready [data-go]').inner_text() == 'Go!', 'the focus round shows Go')
+    save_shot(page, 'r2-focus-round.png')
+
+    def quiet_math(act, level=None):
+        page.set_viewport_size({'width': 1440, 'height': 900})
+        if not kinder_open(page, act, level):
+            return None
+        mark_heard(page)
+        page.click('[data-start]')
+        page.wait_for_selector('.k-ready [data-go]', timeout=20000)
+        n = int(page.locator('[data-right="1"]').get_attribute('data-n'))
+        board = page.locator('[data-math-board]').inner_text()
+        check(page.locator('[data-count-out]').count() == 0, act + ' does not show a running total')
+        check(not re.search(r'\d', board), act + ' board has no digits before the tap')
+        check(not kinder_heard_has_number(page, n), act + ' does not say ' + str(n) + ' before the tap')
+        check(page.locator('.k-ready [data-go]').count() == 1, act + ' shows Go')
+        return n
+
+    frames_n = quiet_math('frames')
+    if frames_n is not None:
+        empty = page.locator('[data-math="frames"] .k-empty').count()
+        full = page.locator('[data-math="frames"] .k-full').count()
+        check(empty == frames_n and empty + full == 10, 'ten frame empty spots are the answer, and the frame stays a ten')
+        check(page.evaluate("() => JU.kinderGames.frames.plan({ level: 1, answers: [] }).length") == 10, 'ten frames is a 10 question round')
+        save_shot(page, 'r2-ten-frames.png')
+        page.set_viewport_size({'width': 1280, 'height': 800})
+        box = page.locator('[data-math-board]').bounding_box()
+        check(box and box['y'] >= 0 and box['y'] + box['height'] <= 800, 'ten frames fits at 1280x800')
+        page.set_viewport_size({'width': 390, 'height': 844})
+        box = page.locator('[data-math-board]').bounding_box()
+        check(box and box['x'] >= -1 and box['x'] + box['width'] <= 396, 'ten frames fits on a phone')
+    frames3 = quiet_math('frames', 3)
+    if frames3 is not None:
+        check(page.locator('[data-math="frames"][data-top="1"]').count() == 1, 'ten frames top level scatters the empty spots')
+        check(not kinder_heard_has_number(page, frames3), 'ten frames top level still hides the answer')
+
+    groups_n = quiet_math('groups')
+    if groups_n is not None:
+        check(page.locator('[data-math="groups"] [data-bundle]').count() == groups_n, 'each full group is one tap, and that count is the answer')
+        check(page.evaluate("() => JU.kinderGames.groups.plan({ level: 1, answers: [] }).length") == 10, 'groups of 10 is a 10 question round')
+        save_shot(page, 'r2-groups.png')
+    groups3 = quiet_math('groups', 3)
+    if groups3 is not None:
+        check(page.locator('[data-partial="1"]').count() == 1 and page.locator('[data-math="groups"][data-top="1"]').count() == 1, 'groups top level adds a group that is not full')
+        check(page.locator('[data-math="groups"] [data-bundle]').count() == groups3, 'the partial group is not part of the answer')
+        check(not kinder_heard_has_number(page, groups3), 'groups top level still hides the answer')
+
+    tens_n = quiet_math('tens')
+    if tens_n is not None:
+        check(page.locator('[data-math="tens"] [data-bundle]').count() * 10 == tens_n, 'count by tens: one group is ten, and the total is the answer')
+        check(page.evaluate("() => JU.kinderGames.tens.plan({ level: 1, answers: [] }).length") == 10, 'count by tens is a 10 question round')
+        save_shot(page, 'r2-count-by-tens.png')
+    tens3 = quiet_math('tens', 3)
+    if tens3 is not None:
+        check(page.locator('[data-loose="1"]').count() == 1 and page.locator('[data-math="tens"][data-top="1"]').count() == 1, 'count by tens top level adds a picture that is not a group')
+        check(page.locator('[data-math="tens"] [data-bundle]').count() * 10 == tens3, 'the loose picture is not part of the total')
+        check(not kinder_heard_has_number(page, tens3), 'count by tens top level still hides the answer')
+
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.goto(BASE + 'dorian.html')
+    page.wait_for_selector('[data-map]')
+    page.evaluate("""async () => {
+      const raw = localStorage.getItem('ju_dorian_kinder_v1');
+      const k = raw ? JSON.parse(raw) : { answers: [], rounds: [], stars: [], levels: {} };
+      k.levels = {};
+      localStorage.setItem('ju_dorian_kinder_v1', JSON.stringify(k));
+      await JU.daily.ensureToday();
+      await JU.daily.openFreePlay();
+    }""")
+    page.goto(BASE + 'dorian.html?g=math')
+    page.wait_for_selector('[data-act="frames"]')
+    check(page.locator('[data-act="frames"]').is_visible() and page.locator('[data-act="groups"]').is_visible() and page.locator('[data-act="tens"]').is_visible(), 'the math shelf shows the three new games')
+    check(page.locator('[data-act="count"]').is_visible() and page.locator('[data-act="add"]').is_visible(), 'the older math games are still on the shelf')
+    save_shot(page, 'r2-math-shelf.png')
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    check(page.locator('[data-act="frames"]').is_visible(), 'the math shelf still shows ten frames at 1280x800')
+
+    bk = page.evaluate("""async () => {
+      const store = JU.storage.profile('dorian');
+      await store.addKinderAnswer({ session: 'bk', round: 1, activity: 'frames', item: '10-7', correct: false, tries: 1 });
+      const file = await JU.storage.exportAll({ recordings: false });
+      const v8 = { app: 'ju-learning', version: 8, results: [], profiles: { dorian: { kinder: { answers: [{ id: 'v8sight', ts: '2026-01-02T00:00:00.000Z', session: 'v8', activity: 'sight', item: 'the', correct: true, tries: 1 }], rounds: [], stars: [], levels: {} } } } };
+      await JU.storage.importAll(v8);
+      const mid = await store.getKinder();
+      const kept = mid.answers.some(a => a.activity === 'frames' && a.item === '10-7');
+      const added = mid.answers.some(a => a.id === 'v8sight');
+      localStorage.removeItem('ju_dorian_kinder_v1');
+      await JU.storage.importAll(file);
+      const back = await store.getKinder();
+      const restored = back.answers.some(a => a.activity === 'frames' && a.item === '10-7');
+      return { version: file.version, kept: kept, added: added, restored: restored };
+    }""")
+    check(bk == {'version': 9, 'kept': True, 'added': True, 'restored': True}, 'backup version 9 keeps a ten-frame answer, and a version 8 file does not erase it: ' + str(bk))
+    check(not errs, 'release 2: no page errors: ' + '; '.join(errs[:3]))
     ctx.close()
 
 with sync_playwright() as p:
@@ -2041,6 +2247,7 @@ with sync_playwright() as p:
     reading_speed(br)
     kinder_nov16(br)
     plan_d(br)
+    release2(br)
 
     check(not errors, 'no console/page errors: ' + '; '.join(errors[:3]))
     br.close()

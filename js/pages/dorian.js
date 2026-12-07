@@ -5,7 +5,7 @@
   const h = JU.ui.h;
   const SHELF = {
     reading: ['letters', 'build', 'sight', 'rhyme', 'rsort', 'who', 'look'],
-    math: ['count', 'add', 'more', 'take', 'shapes', 'sort', 'graph', 'cal', 'hundred'],
+    math: ['count', 'add', 'more', 'take', 'shapes', 'sort', 'graph', 'cal', 'hundred', 'frames', 'groups', 'tens'],
     move: ['push']
   };
   const GROUP_SAY = { reading: 'Reading', math: 'Math', move: 'Move', stars: 'Stars' };
@@ -65,7 +65,7 @@
      v18: the rows are not on the home. A short copy sits under that game's picture. The full list is behind the Stars button. */
   try {
     const lv = await JU.kinder.loadLevels();
-    const ICON = { letters: '\uD83D\uDD24', build: '\uD83E\uDDF1', sight: '\uD83D\uDC40', count: '\uD83D\uDD22', add: '\uD83E\uDDEE', more: '\u2696\uFE0F', look: '\uD83D\uDD0E', rhyme: '\uD83C\uDFB5', shapes: '\uD83D\uDD3A', push: '\uD83D\uDEAA', take: '\uD83C\uDF88', rsort: '\uD83E\uDD8B', who: '\uD83D\uDC3B', sort: '\uD83D\uDCE6', graph: '\uD83D\uDCCA', cal: '\uD83D\uDCC5', hundred: '\uD83D\uDCAF' };
+    const ICON = { letters: '\uD83D\uDD24', build: '\uD83E\uDDF1', sight: '\uD83D\uDC40', count: '\uD83D\uDD22', add: '\uD83E\uDDEE', more: '\u2696\uFE0F', look: '\uD83D\uDD0E', rhyme: '\uD83C\uDFB5', shapes: '\uD83D\uDD3A', push: '\uD83D\uDEAA', take: '\uD83C\uDF88', rsort: '\uD83E\uDD8B', who: '\uD83D\uDC3B', sort: '\uD83D\uDCE6', graph: '\uD83D\uDCCA', cal: '\uD83D\uDCC5', hundred: '\uD83D\uDCAF', frames: '\uD83D\uDD1F', groups: '\uD83E\uDDFA', tens: '\u2B50' };
     const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
     const shown = a => { const b = document.querySelector('#kid-kinder [data-act="' + a + '"]'); return b && b.dataset.locked !== '1'; };
     const rows = JU.kinder.starPath(kin || { rounds: [], stars: [], levels: {} }, lv).filter(r => shown(r.activity));
@@ -113,7 +113,7 @@
     const keys = Object.keys(st).sort((a, b) => st[a] < st[b] ? -1 : 1).slice(-12);
     if (keys.length) {
       const box = document.getElementById('kid-stickers');
-      box.replaceChildren(...keys.map(k => { const m = /^(letters|build|sight|count|add|warmup|more|look|rhyme|shapes|push|take|rsort|who|sort|graph|cal|hundred)-(\d+)$/.exec(k); return m ? h('span', { class: 'k-mini-sticker', 'data-sticker-key': k, 'aria-hidden': 'true' }, JU.kinderSticker(m[1], Number(m[2]))) : null; }));
+      box.replaceChildren(...keys.map(k => { const m = /^(letters|build|sight|count|add|warmup|more|look|rhyme|shapes|push|take|rsort|who|sort|graph|cal|hundred|frames|groups|tens)-(\d+)$/.exec(k); return m ? h('span', { class: 'k-mini-sticker', 'data-sticker-key': k, 'aria-hidden': 'true' }, JU.kinderSticker(m[1], Number(m[2]))) : null; }));
     }
   } catch (e) { /* the shelf still works without the sticker row */ }
 
@@ -294,7 +294,9 @@
     if (s.slot === 'bonus' && !s.done) { sayNow('Pick a game.'); const row = mapBox.querySelector('[data-bonus]'); if (row) row.scrollIntoView({ block: 'nearest' }); return; }
     const activity = s.activity;
     if (!activity) { sayNow('Pick a game.'); return; }
-    location.href = 'kinder.html?a=' + encodeURIComponent(activity) + '&map=' + encodeURIComponent(s.id);
+    let href = 'kinder.html?a=' + encodeURIComponent(activity) + '&map=' + encodeURIComponent(s.id);
+    if (s.slot === 'fix' && s.item) href += '&focus=' + encodeURIComponent(s.item);
+    location.href = href;
   }
 
   function paintProgress(plan, day) {

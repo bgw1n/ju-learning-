@@ -1,0 +1,36 @@
+{
+  "note": "Each kindergarten game maps to one skill. The grown-up skills grid colors a skill from first-try answers in these games. Warm-up answers are saved under the game they came from, so warmup itself rarely adds a square.",
+  "skills": [
+    { "id": "sight", "name": "Sight words" },
+    { "id": "letters", "name": "Letters and sounds" },
+    { "id": "build", "name": "Word building" },
+    { "id": "rhyme", "name": "Rhyme" },
+    { "id": "count", "name": "Counting" },
+    { "id": "add", "name": "Adding and taking away" },
+    { "id": "shapes", "name": "Shapes and sorting" },
+    { "id": "time", "name": "Time and calendar" }
+  ],
+  "games": {
+    "sight": "sight",
+    "look": "sight",
+    "who": "sight",
+    "letters": "letters",
+    "build": "build",
+    "rhyme": "rhyme",
+    "rsort": "rhyme",
+    "count": "count",
+    "more": "count",
+    "graph": "count",
+    "hundred": "count",
+    "groups": "count",
+    "tens": "count",
+    "add": "add",
+    "take": "add",
+    "frames": "add",
+    "shapes": "shapes",
+    "sort": "shapes",
+    "push": "shapes",
+    "cal": "time",
+    "warmup": "sight"
+  }
+}

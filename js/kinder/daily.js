@@ -1,9 +1,9 @@
-/* kinder/daily.js - Dorian's daily map, token ledger and progress (Plan D, release 1).
+/* kinder/daily.js - Dorian's daily map, token ledger and skills grid (Plan D).
    Five stops in order, 2 coins each, 10 a day. The chest adds none.
-   Saved under his profile as ju_dorian_plan_v1 and copied in the backup file (version 8).
+   Saved under his profile as ju_dorian_plan_v1 and copied in the backup file (version 9).
    A new day builds a fresh map. The same day reloads the saved one.
-   Fix-it is his weakest item: not known, and missed on the first try at least twice in the last three answers.
-   Release 2 (skills-by-day grid, focused Fix-it rounds, ten-frame games) is not here.
+   Fix-it and Work on this next use the skills grid: a skill that was red on 2 or more of the last 3 days he played, most-missed item first, then amber if fewer than 3 are red.
+   On math days the New skill stop rotates Ten frames, Groups of 10, and Count by 10s.
    Pure helpers hang off JU.daily so tests can call them. */
 (function () {
   const K = JU.kinder;
@@ -28,6 +28,9 @@
     graph: { icon: '\uD83D\uDCCA', title: 'Picture graph', subject: 'math' },
     cal: { icon: '\uD83D\uDCC5', title: 'Yesterday and tomorrow', subject: 'math' },
     hundred: { icon: '\uD83D\uDCAF', title: 'Missing number', subject: 'math' },
+    frames: { icon: '\uD83D\uDD1F', title: 'Ten frames', subject: 'math' },
+    groups: { icon: '\uD83E\uDDFA', title: 'Groups of 10', subject: 'math' },
+    tens: { icon: '\u2B50', title: 'Count by 10s', subject: 'math' },
     push: { icon: '\uD83D\uDEAA', title: 'Push or pull', subject: 'move' }
   };
   const EARLIER_READING = ['letters', 'build', 'rhyme', 'rsort', 'who', 'look'];
@@ -49,6 +52,9 @@
     graph: 'He counts a row of pictures.',
     cal: 'He taps yesterday or tomorrow.',
     hundred: 'He taps the missing number. The blank stays blank.',
+    frames: 'He taps the empty spots in the ten frame, then taps how many more make ten.',
+    groups: 'He taps each full group, then taps how many groups.',
+    tens: 'He taps each group. The voice counts by tens, then he taps the number.',
     push: 'He taps push or pull.',
     warmup: 'A short mix of sounds, words and counting.'
   };
@@ -113,6 +119,22 @@
     if (s.activity === 'add') {
       const p = String(s.item).split('-');
       if (p.length === 2) return p[0] + ' and ' + p[1] + ' more';
+    }
+    if (s.activity === 'take') {
+      const m = /^t(\d+)-(\d+)$/.exec(String(s.item));
+      if (m) return m[1] + ' take away ' + m[2];
+    }
+    if (s.activity === 'frames') {
+      const m = /^10-(\d+)$/.exec(String(s.item));
+      if (m) return (10 - Number(m[1])) + ' more to make ten';
+    }
+    if (s.activity === 'groups') {
+      const m = /^g-(\d+)$/.exec(String(s.item));
+      if (m) return m[1] + ' full groups';
+    }
+    if (s.activity === 'tens') {
+      const m = /^tens-(\d+)$/.exec(String(s.item));
+      if (m) return 'Count by tens to ' + m[1];
     }
     return gameTitle(s.activity) + ': ' + s.item;
   }
@@ -180,10 +202,23 @@
     return pool[0] || 'rhyme';
   }
 
-  function newSkill(info, focusWords) {
+  /* Tuesday Jan 6, 2026 is the first Ten frames day. Each later math day (packet 2, then packet 4) takes the next game. */
+  function mathActivity(date) {
+    const d = parseDate(date || dateKey());
+    const epoch = new Date(2026, 0, 6);
+    const days = Math.round((d.getTime() - epoch.getTime()) / 86400000);
+    const info = packetOf(date || dateKey(d));
+    const idx = Math.floor(days / 7) * 2 + (info.packet === 4 ? 1 : 0);
+    const games = ['frames', 'groups', 'tens'];
+    return games[((idx % 3) + 3) % 3];
+  }
+
+  function newSkill(info, focusWords, date) {
     const words = (focusWords && focusWords.length) ? focusWords.join(', ') : 'Sight words';
-    if (info.packet === 2) return { activity: 'add', detail: 'Adding within 10' };
-    if (info.packet === 4) return { activity: 'hundred', detail: 'Missing number' };
+    if (info.packet === 2 || info.packet === 4) {
+      const id = mathActivity(date);
+      return { activity: id, detail: gameTitle(id) };
+    }
     if (info.packet === 6) return { activity: 'sight', detail: words };
     return { activity: 'sight', detail: words };
   }
@@ -202,12 +237,11 @@
     const date = ctx.date || dateKey();
     const info = packetOf(date);
     const lettersReady = ctx.lettersReady !== false;
-    const known = ctx.known || {};
-    const skill = newSkill(info, ctx.focusWords || []);
-    const spots = weakSpots(kinder.answers || [], known).filter(s => allowed(s.activity, lettersReady));
+    const skill = newSkill(info, ctx.focusWords || [], date);
+    const ranked = workNext(kinder.answers || []).filter(s => s.activity && allowed(s.activity, lettersReady));
     let fix;
-    if (spots.length) {
-      const top = spots[0];
+    if (ranked.length) {
+      const top = ranked[0];
       fix = stop('fix', 'fix', top.activity, 'Fix-it', top.label, '\uD83D\uDD27', { item: top.item });
     } else {
       const g = bestGame(kinder, [skill.activity], lettersReady);
@@ -322,6 +356,148 @@
     return weekStrip(plan, today).filter(x => x.date <= today && x.done > 0).length;
   }
 
+  /* Same map as data/kinder/skills.json, used if that file has not loaded yet. */
+  const SKILL_FALLBACK = {
+    skills: [
+      { id: 'sight', name: 'Sight words' },
+      { id: 'letters', name: 'Letters and sounds' },
+      { id: 'build', name: 'Word building' },
+      { id: 'rhyme', name: 'Rhyme' },
+      { id: 'count', name: 'Counting' },
+      { id: 'add', name: 'Adding and taking away' },
+      { id: 'shapes', name: 'Shapes and sorting' },
+      { id: 'time', name: 'Time and calendar' }
+    ],
+    games: {
+      sight: 'sight', look: 'sight', who: 'sight', warmup: 'sight',
+      letters: 'letters', build: 'build', rhyme: 'rhyme', rsort: 'rhyme',
+      count: 'count', more: 'count', graph: 'count', hundred: 'count', groups: 'count', tens: 'count',
+      add: 'add', take: 'add', frames: 'add',
+      shapes: 'shapes', sort: 'shapes', push: 'shapes',
+      cal: 'time'
+    }
+  };
+  let skillMap = null;
+  async function loadSkills() {
+    if (skillMap) return skillMap;
+    try {
+      const r = await fetch('data/kinder/skills.json');
+      if (r.ok) {
+        const j = await r.json();
+        if (j && Array.isArray(j.skills) && j.games) skillMap = j;
+      }
+    } catch (e) { /* the fallback map still colors the grid */ }
+    if (!skillMap) skillMap = SKILL_FALLBACK;
+    return skillMap;
+  }
+  function currentSkills() { return skillMap || SKILL_FALLBACK; }
+
+  function answerDate(a) {
+    if (!a || !a.ts) return '';
+    const d = new Date(a.ts);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function playedDates(answers) {
+    const set = {};
+    (answers || []).forEach(a => { const d = answerDate(a); if (d && a.activity) set[d] = true; });
+    return Object.keys(set).sort();
+  }
+
+  /* First-try color for one skill on one day. Green is 85% or more, amber is 60 to 84%, red is under 60% or the same item missed twice. No answers: not played. */
+  function skillCell(answers, skillId, date, map) {
+    map = map || currentSkills();
+    const games = map.games || {};
+    const day = (answers || []).filter(a => a && games[a.activity] === skillId && answerDate(a) === date);
+    if (!day.length) return { color: 'n', played: 0, right: 0, misses: [] };
+    const byItem = {};
+    let right = 0;
+    day.forEach(a => {
+      if (a.correct) { right++; return; }
+      const item = String(a.item || '');
+      const key = a.activity + '|' + item;
+      if (!byItem[key]) byItem[key] = { activity: a.activity, item: item, n: 0 };
+      byItem[key].n++;
+    });
+    const misses = Object.keys(byItem).map(k => byItem[k]).sort((a, b) => b.n - a.n || (a.item < b.item ? -1 : 1));
+    const double = misses.some(m => m.n >= 2);
+    const pct = right / day.length;
+    let color = 'r';
+    if (double) color = 'r';
+    else if (pct >= 0.85 - 1e-9) color = 'g';
+    else if (pct >= 0.60 - 1e-9) color = 'a';
+    return { color: color, played: day.length, right: right, misses: misses };
+  }
+
+  function skillGrid(answers, today) {
+    today = today || dateKey();
+    const map = currentSkills();
+    const start = addDays(parseDate(today), -13);
+    const dates = [];
+    for (let i = 0; i < 14; i++) dates.push(dateKey(addDays(start, i)));
+    const rows = (map.skills || []).map(sk => ({
+      id: sk.id, name: sk.name,
+      cells: dates.map(date => {
+        const cell = skillCell(answers, sk.id, date, map);
+        return { date: date, color: cell.color, played: cell.played, right: cell.right, misses: cell.misses };
+      })
+    }));
+    return { dates: dates, rows: rows, today: today };
+  }
+
+  function skillStatus(grid) {
+    if (!grid || !grid.rows) return 'Nothing yet';
+    let red = 0, amber = 0, played = false;
+    grid.rows.forEach(row => {
+      const cells = (row.cells || []).filter(c => c.date <= grid.today && c.color !== 'n');
+      if (!cells.length) return;
+      played = true;
+      const last = cells[cells.length - 1];
+      if (last.color === 'r') red++;
+      else if (last.color === 'a') amber++;
+    });
+    if (!played) return 'Nothing yet';
+    if (!red && !amber) return 'All strong';
+    const parts = [];
+    if (red) parts.push(red + ' red');
+    if (amber) parts.push(amber + ' amber');
+    return parts.join(', ');
+  }
+
+  function rankSkill(sk, days, tone) {
+    const tally = {};
+    days.forEach(c => (c.misses || []).forEach(m => {
+      const key = m.activity + '|' + m.item;
+      if (!tally[key]) tally[key] = { activity: m.activity, item: m.item, n: 0 };
+      tally[key].n += m.n;
+    }));
+    const top = Object.keys(tally).map(k => tally[k]).sort((a, b) => b.n - a.n || (a.item < b.item ? -1 : a.item > b.item ? 1 : 0))[0];
+    const spot = { activity: top ? top.activity : '', item: top ? top.item : '' };
+    return {
+      skill: sk.id, name: sk.name, tone: tone, activity: spot.activity, item: spot.item,
+      misses: top ? top.n : 0, label: spot.item ? spotLabel(spot) : sk.name
+    };
+  }
+
+  /* Skills that were red on 2 or more of the last 3 days he played, most-missed item first. Amber fills the list when fewer than 3 are red. */
+  function workNext(answers) {
+    const map = currentSkills();
+    const window = playedDates(answers).slice(-3);
+    if (!window.length) return [];
+    const reds = [], ambers = [];
+    (map.skills || []).forEach(sk => {
+      const cells = window.map(date => skillCell(answers, sk.id, date, map));
+      const redDays = cells.filter(c => c.color === 'r');
+      const amberDays = cells.filter(c => c.color === 'a');
+      if (redDays.length >= 2) reds.push(rankSkill(sk, redDays, 'red'));
+      else if (!redDays.length && amberDays.length) ambers.push(rankSkill(sk, amberDays, 'amber'));
+    });
+    const byMiss = (a, b) => b.misses - a.misses || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0);
+    reds.sort(byMiss);
+    ambers.sort(byMiss);
+    return reds.concat(ambers).slice(0, 3);
+  }
+
   const store = () => JU.storage.profile('dorian');
 
   async function load() { return store().getPlan(); }
@@ -350,6 +526,7 @@
   }
 
   async function ensureToday() {
+    await loadSkills();
     const plan = await load();
     const date = dateKey();
     if (plan.days[date] && plan.days[date].stops && plan.days[date].stops.length === 5) return plan.days[date];
@@ -450,6 +627,7 @@
     setClock: fn => { clock = fn || null; },
     now: now, dateKey: dateKey, packetOf: packetOf, gameTitle: gameTitle,
     weakSpots: weakSpots, pickStops: pickStops, spotLabel: spotLabel,
+    loadSkills: loadSkills, skillCell: skillCell, skillGrid: skillGrid, skillStatus: skillStatus, workNext: workNext, mathActivity: mathActivity,
     isUnlocked: isUnlocked, nextIndex: nextIndex, stopState: stopState, chestState: chestState, doneCount: doneCount,
     totals: totals, ledgerRows: ledgerRows, streak: streak, weekStrip: weekStrip, daysThisWeek: daysThisWeek, missionDone: missionDone,
     load: load, save: save, ensureToday: ensureToday,

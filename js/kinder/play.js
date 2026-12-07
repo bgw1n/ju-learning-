@@ -20,7 +20,7 @@
   const games = JU.kinderGames = JU.kinderGames || {};
 
   /* the sticker picture for round n of an activity (the same every time, so it can be shown again later) */
-  const STICKER_START = { letters: 0, build: 6, sight: 3, count: 9, add: 1, warmup: 5, more: 7, look: 10, rhyme: 2, shapes: 4, push: 8, take: 11, rsort: 1, who: 5, sort: 8, graph: 3, cal: 10, hundred: 0 };
+  const STICKER_START = { letters: 0, build: 6, sight: 3, count: 9, add: 1, warmup: 5, more: 7, look: 10, rhyme: 2, shapes: 4, push: 8, take: 11, rsort: 1, who: 5, sort: 8, graph: 3, cal: 10, hundred: 0, frames: 2, groups: 4, tens: 6 };
   JU.kinderSticker = (activity, n) => K.STICKERS[(n - 1 + (STICKER_START[activity] || 0)) % K.STICKERS.length];
 
   /* v15: a soft two-note chime when the answers light up (Web Audio, about a quarter second; silent where there is no audio) */
@@ -46,6 +46,7 @@
     const session = JU.ui.uid();
     const own = game.load ? await game.load() : {};
     const env = Object.assign({ letters, cvc, answers, session }, own);
+    if (opts.focus && opts.focus.item) env.focus = { activity: String(opts.focus.activity || activity), item: String(opts.focus.item), hints: opts.focus.hints !== false };
     /* v14: the game's level. The first v14 visit seeds it from his saved answers (the old rule), so nothing already open closes. */
     const lv = await K.loadLevels();
     const leveled = K.LEVELED.indexOf(activity) >= 0;
@@ -61,6 +62,7 @@
     const rules = game.rules ? game.rules(env) : (activity === 'letters' ? letters : cvc).rules;
     const noStore = { addHint: async () => { } };
     const ctx = { game: { id: 'kinder-' + activity, hintGate: true }, week: { id: 'kinder' }, subject: 'kinder', session, hintNoun: game.hintNoun || (activity === 'letters' ? 'picture' : 'word'), kid: true,
+      hintsOpen: !!(env.focus && env.focus.hints),
       store: preview ? noStore : store, speakButton: () => h('span'), hintCount: 0 };
     const home = opts.home || 'dorian.html';
     let queue = [], idx = 0, round = { no: roundsDone + 1, id: JU.ui.uid(), played: 0, clean: 0, comebacks: 0, run: 0, bestRun: 0 };     // (a new round is planned when the start button is tapped)
@@ -86,6 +88,7 @@
     /* ---- start of a round ---- */
     function newRound() {
       queue = game.plan(env);
+      if (env.focus) { try { window.__juFocusQueue = queue.map(it => it && it.id); } catch (e) { /* the round still plays */ } }
       const cap = Number(sessionStorage.getItem('ju_round_items'));
       if (cap > 0) queue = queue.slice(0, cap);
       idx = 0;
@@ -188,6 +191,7 @@
         ...nodes, gate ? gate.el : null, feedback,
         h('div', { class: 'lesson-nav solo-nav' }, ask.el, next)], ask);
       root.setAttribute('data-comeback', item.comeback ? '1' : '0');
+      if (env.focus) root.setAttribute('data-focus', '1');
       rootEl = root; setWaiting(talking);
       if (item.warmupOf) root.setAttribute('data-warmup-of', item.warmupOf);
       root.addEventListener('click', e => {

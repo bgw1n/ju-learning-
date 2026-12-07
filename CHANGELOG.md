@@ -1,5 +1,14 @@
 # Changelog
 
+## v21 (preview)
+- **Skills grid** on the grown-up page, for Dorian and Julianna. Eight skills down the side, about two weeks of days across. A square is green at 85% or more right on the first try, amber from 60 to 84%, red under 60% or when the same item was missed twice that day, and dashed when that skill was not played. Tap a square to see what was missed. The tile's one line says how many skills are red or amber. If there is nothing to show, it says Nothing yet.
+- **Work on this next** now comes from those red squares: a skill that was red on 2 or more of the last 3 days he played, the most-missed item first, then amber if fewer than 3 are red. The Fix-it stop uses that same item, so the strip and the grid agree.
+- **Fix-it focus rounds.** The Fix-it stop plays a round where at least 5 of the 10 questions are the weak item and its look-alikes, with hints already on.
+- **Ten frames, Groups of 10, and Count by 10s.** These are the New skill on math days, and they are on the Math shelf too. He counts the pictures himself, then taps the number. The question does not say or show the answer. 10 questions, the same level-up rules, and a harder top level.
+- **Backups are version 9** and still include the map, the ledger, and every kindergarten answer, including the new games. A version 1 through 8 file still loads, and loading an older file does not erase answers already on this laptop.
+- This is a preview. The tune-with-real-data step is not in this release. Julianna's spelling weeks are unchanged.
+- Preview, not published yet.
+
 ## v20 (published Dec 6, 2026)
 - **Today's Map** for Dorian, right after his PIN. Five stops unlock in order: Warm-up, New skill, Review, Fix-it, and Bonus. Fix-it is the item he has missed on the first try at least twice in his last three answers. Bonus is a game he picks. The map ends at a treasure chest that gives no extra coins, says Mission done, and opens free play. A grown-up can open free play early from the grown-up page.
 - **Tokens.** Each stop is worth 2, so 10 a day. They are saved in a token ledger on this laptop. Mark as given records the paper tokens a grown-up handed him and shows the running total toward 100.
