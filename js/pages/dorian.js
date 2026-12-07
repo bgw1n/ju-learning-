@@ -146,10 +146,75 @@
       h('a', { class: 'map-free-big', href: 'dorian.html?g=free', 'data-free-play': '' }, h('span', { 'aria-hidden': 'true' }, '\uD83C\uDFE0'), ' Free play')) : null;
     const stops = day.stops.map((s, i) => stopButton(day, s, i));
     stops.push(chestButton(day));
-    const path = h('div', { class: 'map-path', 'data-map': '', 'data-done': String(done) }, stops);
+    const line = JU.ui.svg('polyline', { class: 'map-trail-line', fill: 'none', 'vector-effect': 'non-scaling-stroke' });
+    const scene = h('div', { class: 'map-scene', 'data-map': '', 'data-done': String(done) },
+      h('div', { class: 'map-sky', 'aria-hidden': 'true' },
+        h('span', { class: 'map-cloud c1' }, '\u2601\uFE0F'),
+        h('span', { class: 'map-cloud c2' }, '\u2601\uFE0F'),
+        h('span', { class: 'map-cloud c3' }, '\u2601\uFE0F')),
+      h('div', { class: 'map-river', 'aria-hidden': 'true' }),
+      h('div', { class: 'map-hill hill-a', 'aria-hidden': 'true' }),
+      h('div', { class: 'map-hill hill-b', 'aria-hidden': 'true' }),
+      h('span', { class: 'map-tree t1', 'aria-hidden': 'true' }, '\uD83C\uDF33'),
+      h('span', { class: 'map-tree t2', 'aria-hidden': 'true' }, '\uD83C\uDF32'),
+      JU.ui.svg('svg', { class: 'map-trail', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, line),
+      day.chest && !JU.ui.reduced() ? confetti() : null,
+      h('div', { class: 'map-stops' }, stops));
     const bonus = bonusPicker(day);
     const foot = h('p', { class: 'map-foot' }, 'Each stop is 2 coins. The chest gives none.');
-    mapBox.replaceChildren.apply(mapBox, [head, mission, bonus, path, foot].filter(Boolean));
+    mapBox.replaceChildren.apply(mapBox, [head, mission, bonus, scene, foot].filter(Boolean));
+    drawTrail();
+    flyCoins();
+    if (!window.__juMapTrail) {
+      window.__juMapTrail = function () { drawTrail(); };
+      window.addEventListener('resize', window.__juMapTrail);
+    }
+  }
+
+  function confetti() {
+    const bits = ['\u2B50', '\uD83E\uDE99', '\u2728', '\uD83C\uDF89', '\uD83D\uDC9B'];
+    const kids = [];
+    for (let i = 0; i < 14; i++) kids.push(h('span', { class: 'map-bit', style: { left: (4 + (i * 7) % 92) + '%', animationDelay: (i * 0.18) + 's' } }, bits[i % bits.length]));
+    return h('div', { class: 'map-confetti', 'aria-hidden': 'true' }, kids);
+  }
+
+  function drawTrail() {
+    const scene = mapBox.querySelector('.map-scene');
+    const line = mapBox.querySelector('.map-trail-line');
+    if (!scene || !line) return;
+    const box = scene.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const pts = [];
+    scene.querySelectorAll('.map-stop').forEach(btn => {
+      const orb = btn.querySelector('.map-orb') || btn;
+      const r = orb.getBoundingClientRect();
+      pts.push((((r.left + r.width / 2 - box.left) / box.width) * 100).toFixed(1) + ',' + (((r.top + r.height / 2 - box.top) / box.height) * 100).toFixed(1));
+    });
+    line.setAttribute('points', pts.join(' '));
+  }
+
+  function flyCoins() {
+    let n = 0;
+    try { n = Number(sessionStorage.getItem('ju_map_celebrate') || 0); sessionStorage.removeItem('ju_map_celebrate'); } catch (e) { n = 0; }
+    if (!n || JU.ui.reduced() || !document.body.animate) return;
+    const chip = document.getElementById('map-coins');
+    const fromEl = mapBox.querySelector('.map-stop.map-done .map-orb') || chip;
+    if (!chip || !fromEl) return;
+    const from = fromEl.getBoundingClientRect();
+    const to = chip.getBoundingClientRect();
+    const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+    const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+    for (let i = 0; i < Math.min(n, 4); i++) {
+      const bit = h('span', { class: 'map-fly', 'aria-hidden': 'true' }, '\uD83E\uDE99');
+      bit.style.left = (from.left + from.width / 2) + 'px';
+      bit.style.top = (from.top + from.height / 2) + 'px';
+      document.body.appendChild(bit);
+      const run = bit.animate([
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+        { transform: 'translate(' + (dx - 8) + 'px, ' + (dy - 8) + 'px) scale(0.45)', opacity: 0.15 }
+      ], { duration: 720, delay: i * 110, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+      run.onfinish = function () { bit.remove(); };
+    }
   }
 
   function mapLine(day) {
@@ -167,13 +232,15 @@
       type: 'button', class: 'map-stop map-' + state, 'data-stop': s.id, 'data-index': String(i), 'data-state': state, 'data-activity': s.activity || '',
       'aria-label': s.title + '. ' + (state === 'done' ? 'Done.' : state === 'locked' ? 'Locked.' : 'Go!')
     },
-      state === 'next' || state === 'open' ? h('span', { class: 'map-go', 'data-go': '' }, 'Go!') : null,
-      state === 'done' ? h('span', { class: 'map-check', 'aria-hidden': 'true' }, '\u2713') : null,
-      state === 'locked' ? h('span', { class: 'map-lock', 'aria-hidden': 'true' }, '\uD83D\uDD12') : null,
-      h('span', { class: 'map-emoji', 'aria-hidden': 'true' }, s.icon || '\u2B50'),
+      h('span', { class: 'map-orb' },
+        state === 'next' ? h('span', { class: 'map-hero', 'aria-hidden': 'true' }, '\uD83D\uDE80') : null,
+        state === 'next' ? h('span', { class: 'map-go', 'data-go': '' }, 'Go!') : null,
+        state === 'done' ? h('span', { class: 'map-check', 'aria-hidden': 'true' }, '\u2713') : null,
+        state === 'locked' ? h('span', { class: 'map-lock', 'aria-hidden': 'true' }, '\uD83D\uDD12') : null,
+        h('span', { class: 'map-emoji', 'aria-hidden': 'true' }, s.icon || '\u2B50'),
+        h('span', { class: 'map-coin', 'aria-hidden': 'true' }, '2')),
       h('span', { class: 'map-name' }, s.title),
-      h('span', { class: 'map-detail' }, s.detail || ''),
-      h('span', { class: 'map-coin', 'aria-hidden': 'true' }, '2'));
+      h('span', { class: 'map-detail' }, s.detail || ''));
     btn.addEventListener('click', () => onStop(day, s, state));
     return btn;
   }
@@ -184,9 +251,12 @@
       type: 'button', class: 'map-stop map-chest map-' + state, 'data-stop': 'chest', 'data-state': state,
       'aria-label': state === 'done' ? 'Treasure open. Mission done.' : state === 'next' ? 'Treasure. Go!' : 'Treasure. Locked.'
     },
-      state === 'next' ? h('span', { class: 'map-go', 'data-go': '' }, 'Go!') : null,
-      state === 'locked' ? h('span', { class: 'map-lock', 'aria-hidden': 'true' }, '\uD83D\uDD12') : null,
-      h('span', { class: 'map-emoji', 'aria-hidden': 'true' }, '\uD83C\uDF81'),
+      h('span', { class: 'map-orb' },
+        state === 'next' ? h('span', { class: 'map-hero', 'aria-hidden': 'true' }, '\uD83D\uDE80') : null,
+        state === 'next' ? h('span', { class: 'map-go', 'data-go': '' }, 'Go!') : null,
+        state === 'done' ? h('span', { class: 'map-check', 'aria-hidden': 'true' }, '\u2713') : null,
+        state === 'locked' ? h('span', { class: 'map-lock', 'aria-hidden': 'true' }, '\uD83D\uDD12') : null,
+        h('span', { class: 'map-emoji', 'aria-hidden': 'true' }, '\uD83C\uDF81')),
       h('span', { class: 'map-name' }, 'Treasure'),
       h('span', { class: 'map-detail' }, state === 'done' ? 'Mission done' : 'Free play'));
     btn.addEventListener('click', async () => {

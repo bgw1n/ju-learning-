@@ -1239,8 +1239,9 @@ def reading_speed(br):
         c.close()
     check(True, 'reading: screenshots saved under ' + ART)
 
-def plan_shots(page, name, scroll=None):
-    for tag, vp in (('phone', {'width': 390, 'height': 844}), ('tablet', {'width': 768, 'height': 1024})):
+def plan_shots(page, name, scroll=None, tags=None):
+    sizes = tags or (('phone', {'width': 390, 'height': 844}), ('tablet', {'width': 768, 'height': 1024}))
+    for tag, vp in sizes:
         page.set_viewport_size(vp)
         if scroll:
             page.locator(scroll).scroll_into_view_if_needed()
@@ -1285,6 +1286,10 @@ def plan_d(br):
     check(built['stops'][3]['activity'] == 'sight' and built['stops'][3]['item'] == 'one', 'fix-it is the sight word missed on the first try: ' + built['stops'][3]['detail'])
     check(len(built['stops'][4]['choices']) == 3 and 'sight' not in built['stops'][4]['choices'], 'bonus offers three other games')
     check(page.locator('[data-stop="warmup"]').get_attribute('data-state') == 'next' and page.locator('[data-stop="warmup"] [data-go]').inner_text() == 'Go!', 'the first stop says Go!')
+    orb = page.locator('[data-stop="warmup"] .map-orb').bounding_box()
+    check(orb and orb['width'] >= 64 and orb['height'] >= 64, 'map stops are big tap targets')
+    trail = page.locator('.map-trail-line').get_attribute('points') or ''
+    check(trail.count(',') >= 6, 'the map draws a dotted path through every stop')
     for sid in ('new', 'review', 'fix', 'bonus', 'chest'):
         check(page.locator('[data-stop="%s"]' % sid).get_attribute('data-state') == 'locked', sid + ' is locked until the stop before it')
     page.click('[data-stop="review"]')
@@ -1305,7 +1310,7 @@ def plan_d(br):
     page.click('[data-next]:not([disabled])')
     page.wait_for_selector('[data-map-coins="2"]', timeout=10000)
     check('Two coins' in page.locator('[data-done-msg]').inner_text(), 'finishing a stop says two coins')
-    plan_shots(page, 'map-coins', '[data-map-coins="2"]')
+    plan_shots(page, 'map-coins', '[data-map-coins="2"]', tags=(('phone', {'width': 390, 'height': 844}),))
     page.click('[data-home]')
     page.wait_for_selector('[data-stop="warmup"][data-state="done"]')
     check(page.locator('#map-coins').get_attribute('data-today-coins') == '2', 'the map shows 2 of 10 after one stop')
@@ -1350,13 +1355,13 @@ def plan_d(br):
     }""")
     check(coins['today'] == 10 and coins['earned'] == 10 and coins['earns'] == 5 and coins['chest'] and coins['free'], 'five stops earn 10 and the chest adds none: ' + str(coins))
     check('Mission done' in page.locator('[data-mission="done"]').inner_text(), 'the chest says Mission done')
-    plan_shots(page, 'map-mission', '[data-mission="done"]')
+    plan_shots(page, 'map-mission', '[data-mission="done"]', tags=(('phone', {'width': 390, 'height': 844}),))
     page.click('#map-coins')
     page.wait_for_selector('[data-coin-grid="10"]')
     check(page.locator('[data-week-strip] [data-week-day="2026-12-07"]').count() == 1, 'progress shows the week strip')
     check(page.locator('[data-streak]').get_attribute('data-streak') == '1', 'a finished day counts toward the streak')
     check(page.locator('[data-earned]').get_attribute('data-earned') == '10' and page.locator('.coin-cell.on').count() == 10, 'the 100-coin grid fills from coins he earned')
-    plan_shots(page, 'map-progress', '[data-coin-grid]')
+    plan_shots(page, 'map-progress', '[data-coin-grid]', tags=(('phone', {'width': 390, 'height': 844}),))
 
     page.evaluate("sessionStorage.setItem('ju_test_clock', '2026-12-08T15:00:00')")
     page.goto(BASE + 'dorian.html')
@@ -1379,14 +1384,24 @@ def plan_d(br):
     check('one' in page.locator('#work-next').inner_text().lower(), 'work on this next names the missed sight word')
     tops = page.eval_on_selector_all('#tile-grid .home-tile', 'els => els.slice(0, 3).map(e => Math.round(e.getBoundingClientRect().top))')
     check(max(tops) - min(tops) < 8, 'three tiles share the first row on a phone')
-    plan_shots(page, 'parent-home')
+    dorian_tiles = page.evaluate("""() => [...document.querySelectorAll('#tile-grid .home-tile')].map(b => b.querySelector('.home-tile-icon').textContent + ' ' + b.querySelector('.home-tile-name').textContent)""")
+    plan_shots(page, 'parent-dorian')
     page.set_viewport_size({'width': 390, 'height': 844})
+    page.click('#sw-julianna')
+    page.wait_for_function("""() => { const t = document.querySelector('[data-open-tile="tokens"] .home-tile-status'); return !!(t && t.textContent.trim() === 'Nothing yet'); }""")
+    julianna_tiles = page.evaluate("""() => [...document.querySelectorAll('#tile-grid .home-tile')].map(b => b.querySelector('.home-tile-icon').textContent + ' ' + b.querySelector('.home-tile-name').textContent)""")
+    check(julianna_tiles == dorian_tiles and len(julianna_tiles) == 9, 'julianna and dorian share the same nine tiles: ' + str(julianna_tiles))
+    check('Work on this next' in page.locator('#work-next').inner_text(), 'julianna has the same work strip')
+    plan_shots(page, 'parent-julianna')
+    page.set_viewport_size({'width': 390, 'height': 844})
+    page.click('#sw-dorian')
+    page.wait_for_function("""() => { const t = document.querySelector('[data-open-tile="today"] .home-tile-status'); return !!(t && t.textContent.indexOf('Map:') === 0); }""")
     open_tile(page, 'words')
     check(page.locator('#dash-home').is_hidden() and page.locator('#kinder-dorian').is_visible(), 'a tile opens its own page')
+    plan_shots(page, 'parent-words', tags=(('phone', {'width': 390, 'height': 844}),))
     page.click('#tile-jump')
     page.wait_for_selector('#tile-jump-list:not([hidden])')
     check(page.locator('#tile-jump-list [data-jump-tile]').count() == 9, 'the jump list names every section')
-    plan_shots(page, 'parent-jump')
     page.locator('#tile-jump-list [data-jump-tile="tokens"]').click()
     page.wait_for_selector('#mark-given')
     check(page.locator('#tile-jump-list').is_hidden() and page.locator('#mark-given').is_visible(), 'the jump list opens the tokens page')
@@ -1397,7 +1412,6 @@ def plan_d(br):
     check('2026-12-07: +10 given' in page.locator('#token-ledger').inner_text(), 'the ledger shows the day the coins were earned')
     again = page.evaluate("async () => JU.daily.markGiven()")
     check(again['amount'] == 0 and again['totals']['given'] == 10, 'mark as given a second time adds nothing')
-    plan_shots(page, 'parent-tokens', '#tokens-panel')
 
     open_tile(page, 'settings')
     with page.expect_download() as dl:

@@ -499,7 +499,7 @@
     if (e.target.closest('#open-free-play')) { await JU.daily.openFreePlay(); await refreshHome(); }
   });
   document.getElementById('tokens-panel').addEventListener('click', async e => {
-    if (!e.target.closest('#mark-given')) return;
+    if (!e.target.closest('#mark-given') || profile !== 'dorian') return;
     await JU.daily.markGiven();
     await refreshHome();
   });
@@ -548,95 +548,123 @@
       dorian: counts.dorian.flags,
       family: counts.family.flags
     };
-    const status = {};
+    const rs = profile === 'family' ? [] : await JU.storage.getResults();
+    const played = {};
+    rs.forEach(r => { const d = JU.ui.localDate(r.ts); played[d] = (played[d] || 0) + 1; });
+    function shiftDay(key, n) {
+      const p = String(key).split('-');
+      const dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      dt.setDate(dt.getDate() + n);
+      const pad = x => String(x).padStart(2, '0');
+      return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+    }
+    function streakOf(days, start) {
+      let d = days[start] ? start : shiftDay(start, -1);
+      let n = 0;
+      while (days[d] && n < 400) { n++; d = shiftDay(d, -1); }
+      return n;
+    }
+    function weekOf(base, days) {
+      return base.map(x => {
+        const n = days[x.date] || 0;
+        let v = '\u00B7';
+        if (x.date > today) v = '\u00B7';
+        else if (n > 0) v = '\u2B50';
+        else if (x.date === today) v = '0';
+        return { d: x.d, date: x.date, v: v, today: x.today, done: n };
+      });
+    }
+    const blankWeek = D.weekStrip({ days: {} }, today);
+    const jStrip = weekOf(blankWeek, played);
+    const jStreak = streakOf(played, today);
+    const jPlayed = jStrip.filter(x => x.date <= today && x.done > 0).length;
+    const dWeekN = D.daysThisWeek(plan, today);
+    const dStreak = D.streak(plan, today);
+    const dStrip = D.weekStrip(plan, today);
+    const tests = new Set(rs.filter(r => r.type === 'test').map(r => r.session)).size;
+    const kinderAnswers = counts.dorian.kinder.answers;
+    const status = { skills: 'Nothing yet', settings: backupLine(last) };
+    const sheet = function () { return h('div', { class: 'tile-sheet' }, Array.prototype.slice.call(arguments)); };
+    const flagLine = n => 'Needs you: ' + (n || 0) + ((n || 0) === 1 ? ' flag' : ' flags');
+    const weekLine = (n, s) => (n || s) ? n + ' of 6 days, streak ' + s : 'Nothing yet';
     if (profile === 'dorian') {
       const done = day ? D.doneCount(day) : 0;
       status.today = 'Map: ' + done + ' of 5 stops';
-      status.week = D.daysThisWeek(plan, today) + ' of 6 days, streak ' + D.streak(plan, today);
-      status.skills = 'Next release';
-      status.fixit = spots.length ? spots.length + ' to practice' : 'None yet';
-      status.tokens = tot.pending + ' to hand out';
-      status.words = 'Kindergarten games';
-      status.money = counts.dorian.money.done + ' activities done';
-      status.reports = 'Weekly summary';
-      status.settings = backupLine(last);
+      status.week = weekLine(dWeekN, dStreak);
+      status.fixit = spots.length ? spots.length + ' to practice' : 'Nothing yet';
+      status.tokens = tot.earned ? (tot.pending ? tot.pending + ' to hand out' : 'All given') : 'Nothing yet';
+      status.words = kinderAnswers ? 'Kindergarten games' : 'Nothing yet';
+      status.money = counts.dorian.money.done ? counts.dorian.money.done + ' activities done' : 'Nothing yet';
+      status.reports = dWeekN ? 'Weekly summary' : 'Nothing yet';
     } else if (profile === 'family') {
       const lessons = await JU.money.load();
       status.money = counts.family.lessonsDone + ' of ' + lessons.length + ' lessons done';
-      status.settings = backupLine(last);
     } else {
-      const rs = await JU.storage.getResults();
-      const weekDays = {};
-      const start = D.weekStrip(plan, today)[0];
-      rs.forEach(r => { const d = JU.ui.localDate(r.ts); if (start && d >= start.date && d <= today) weekDays[d] = true; });
-      const tests = new Set(rs.filter(r => r.type === 'test').map(r => r.session)).size;
-      status.today = flags.julianna ? flags.julianna + (flags.julianna === 1 ? ' flag' : ' flags') : 'No flags';
-      status.week = Object.keys(weekDays).length + ' days with scores';
-      status.skills = 'Next release';
-      status.fixit = practiceWords.length ? practiceWords.length + ' to practice' : 'None yet';
-      status.tokens = tot.pending + ' to hand out';
-      status.words = 'Spelling, math, reading';
-      status.money = counts.julianna.money.done + ' activities done';
-      status.reports = tests + (tests === 1 ? ' test result' : ' test results');
-      status.settings = backupLine(last);
+      const todayN = played[today] || 0;
+      status.today = flags.julianna ? flags.julianna + (flags.julianna === 1 ? ' flag' : ' flags') : (todayN ? todayN + (todayN === 1 ? ' score today' : ' scores today') : 'Nothing yet');
+      status.week = weekLine(jPlayed, jStreak);
+      status.fixit = practiceWords.length ? practiceWords.length + ' to practice' : 'Nothing yet';
+      status.tokens = 'Nothing yet';
+      status.words = rs.length ? 'Spelling, math, reading' : 'Nothing yet';
+      status.money = counts.julianna.money.done ? counts.julianna.money.done + ' activities done' : 'Nothing yet';
+      status.reports = tests ? tests + (tests === 1 ? ' test result' : ' test results') : 'Nothing yet';
     }
+    const workItems = profile === 'dorian'
+      ? spots.slice(0, 3).map(s => s.label)
+      : practiceWords.slice(0, 3).map(p => p.word);
     const work = document.getElementById('work-next');
     if (profile === 'family') {
       work.hidden = true;
       work.replaceChildren();
-    } else if (profile === 'dorian') {
-      work.hidden = false;
-      const rows = spots.slice(0, 3);
-      work.replaceChildren(h('div', { class: 'work-kicker' }, 'Work on this next'),
-        rows.length ? h('div', { class: 'work-row' }, rows.map((s, i) => h('button', { type: 'button', class: 'work-chip' + (i < 2 ? ' is-hot' : ''), onclick: () => openTile('fixit') }, (i + 1) + ' ' + s.label))) : h('p', null, 'Nothing to fix yet. He has not missed the same thing twice lately.'));
     } else {
       work.hidden = false;
       work.replaceChildren(h('div', { class: 'work-kicker' }, 'Work on this next'),
-        practiceWords.length ? h('div', { class: 'work-row' }, practiceWords.slice(0, 3).map((p, i) => h('button', { type: 'button', class: 'work-chip' + (i < 2 ? ' is-hot' : ''), onclick: () => openTile('fixit') }, (i + 1) + ' ' + p.word))) : h('p', null, 'Nothing tricky yet.'));
+        workItems.length ? h('div', { class: 'work-row' }, workItems.map((label, i) => h('button', { type: 'button', class: 'work-chip' + (i < 2 ? ' is-hot' : ''), onclick: () => openTile('fixit') }, (i + 1) + ' ' + label))) : h('p', null, 'Nothing yet'));
     }
     document.getElementById('tile-grid').replaceChildren(...tileList().map(t => h('button', {
       type: 'button', class: 'home-tile', 'data-open-tile': t.id, 'data-tile-status': status[t.id] || ''
     }, h('span', { class: 'home-tile-icon', 'aria-hidden': 'true' }, t.icon), h('span', { class: 'home-tile-name' }, t.name), h('span', { class: 'home-tile-status' }, status[t.id] || ''))));
 
-    const done = day ? D.doneCount(day) : 0;
-    document.getElementById('today-extra').replaceChildren(
-      profile === 'dorian' ? h('div', null,
-        h('h2', null, 'Today'),
-        h('p', { class: 'tile-stat', 'data-map-status': '' }, 'Map: ' + done + ' of 5 stops'),
-        h('p', null, 'Needs you: ' + (flags.dorian || 0) + (flags.dorian === 1 ? ' flag' : ' flags')),
-        h('div', { class: 'row' },
-          h('button', { type: 'button', class: 'btn', id: 'open-next-stop' }, 'Open next stop'),
-          h('button', { type: 'button', class: 'btn', id: 'open-free-play', 'data-free': day && day.freePlay ? '1' : '0' }, day && day.freePlay ? 'Free play is open' : 'Open free play'))) :
-      profile === 'julianna' ? h('div', null, h('h2', null, 'Today'), h('p', null, status.today)) :
-      h('div', null, h('h2', null, 'Today')));
-    document.getElementById('week-extra').replaceChildren(
-      profile === 'dorian' ? h('div', null,
-        h('h2', null, 'This week'),
-        h('div', { class: 'week-strip', 'data-week-strip': '' }, D.weekStrip(plan, today).map(x => h('div', { class: 'week-day' + (x.today ? ' is-today' : '') }, h('span', { class: 'week-mark' }, x.v), h('span', { class: 'week-name' }, x.d)))),
-        h('p', { 'data-streak': String(D.streak(plan, today)) }, 'Streak: ' + D.streak(plan, today) + (D.streak(plan, today) === 1 ? ' day' : ' days'))) :
-      h('div', null, h('h2', null, 'This week'), h('p', null, status.week || '')));
-    document.getElementById('skills-panel').replaceChildren(
+    const whoFlags = flags[profile] || 0;
+    const strip = profile === 'dorian' ? dStrip : jStrip;
+    const streakN = profile === 'dorian' ? dStreak : jStreak;
+    const fixItems = profile === 'dorian'
+      ? spots.slice(0, 6).map(s => ({ title: s.label, note: 'Missed ' + s.misses + ' on the first try. ' + s.advice }))
+      : practiceWords.slice(0, 6).map(p => ({ title: p.word, note: 'Missed ' + (p.n - p.ok) + ' of ' + p.n + '.' }));
+    const showTokens = profile === 'dorian';
+    const tokenView = showTokens ? tot : { pending: 0, given: 0, earned: 0, today: 0 };
+    const tokenRows = showTokens ? D.ledgerRows(plan) : [];
+    document.getElementById('today-extra').replaceChildren(sheet(
+      h('h2', null, 'Today'),
+      h('p', { class: 'tile-stat', 'data-map-status': '' }, status.today || 'Nothing yet'),
+      h('p', null, flagLine(whoFlags)),
+      profile === 'dorian' ? h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn', id: 'open-next-stop' }, 'Open next stop'),
+        h('button', { type: 'button', class: 'btn', id: 'open-free-play', 'data-free': day && day.freePlay ? '1' : '0' }, day && day.freePlay ? 'Free play is open' : 'Open free play')) : null));
+    document.getElementById('week-extra').replaceChildren(sheet(
+      h('h2', null, 'This week'),
+      h('div', { class: 'week-strip', 'data-week-strip': '' }, strip.map(x => h('div', { class: 'week-day' + (x.today ? ' is-today' : ''), 'data-week-day': x.date }, h('span', { class: 'week-mark' }, x.v), h('span', { class: 'week-name' }, x.d)))),
+      h('p', { 'data-streak': String(streakN) }, 'Streak: ' + streakN + (streakN === 1 ? ' day' : ' days'))));
+    document.getElementById('skills-panel').replaceChildren(sheet(
       h('h2', null, 'Skills grid'),
-      h('p', null, 'The skills-by-day grid is in the next release. Work on this next, on the home screen, ranks missed first tries.'));
-    document.getElementById('fixit-extra').replaceChildren(
+      h('p', null, 'The skills-by-day grid is in the next release. Work on this next, on the home screen, ranks missed first tries.')));
+    document.getElementById('fixit-extra').replaceChildren(sheet(
       h('h2', null, 'Fix-it list'),
-      profile === 'dorian' ? (spots.length ? h('ol', { class: 'fix-list' }, spots.slice(0, 6).map(s => h('li', null, h('strong', null, s.label), h('div', { class: 'note' }, 'Missed ' + s.misses + ' on the first try. ' + s.advice)))) : h('p', null, 'No weak spot yet. Fix-it will be a challenge in a game he is good at.')) :
-      h('p', null, 'Practice these next is the list. Words she keeps missing stays here too, and the full table is also under Words & games.'));
-    const rows = D.ledgerRows(plan);
-    document.getElementById('tokens-panel').replaceChildren(
+      fixItems.length ? h('ol', { class: 'fix-list' }, fixItems.map(s => h('li', null, h('strong', null, s.title), h('div', { class: 'note' }, s.note)))) : h('p', null, 'Nothing yet')));
+    document.getElementById('tokens-panel').replaceChildren(sheet(
       h('h2', null, 'Tokens'),
-      h('p', { class: 'tile-stat', 'data-token-pending': String(tot.pending) }, tot.pending + ' to hand out'),
-      h('button', { type: 'button', class: 'btn primary', id: 'mark-given', disabled: tot.pending <= 0 }, tot.pending > 0 ? 'Mark as given' : 'All given'),
-      h('p', { 'data-token-given': String(tot.given), 'data-token-earned': String(tot.earned) }, 'Given ' + tot.given + ' of ' + D.GOAL + '. Earned ' + tot.earned + '.'),
-      h('p', { class: 'note' }, 'Today the map earned ' + tot.today + '. The chest adds none. Paper tokens change only when you tap Mark as given.'),
-      coinCells(tot.given),
-      rows.length ? h('ol', { id: 'token-ledger' }, rows.map(r => h('li', { 'data-ledger-date': r.date }, r.date + ': +' + r.amount + (r.pending ? ' not given yet' : ' given')))) : h('p', { id: 'token-ledger' }, 'No coins yet.'));
-    document.getElementById('reports-extra').replaceChildren(
+      h('p', { class: 'tile-stat', 'data-token-pending': String(tokenView.pending) }, showTokens ? (tokenView.pending + ' to hand out') : 'Nothing yet'),
+      h('button', { type: 'button', class: 'btn primary', id: 'mark-given', disabled: !showTokens || tokenView.pending <= 0 }, showTokens && tokenView.pending > 0 ? 'Mark as given' : (showTokens ? 'All given' : 'Mark as given')),
+      h('p', { 'data-token-given': String(tokenView.given), 'data-token-earned': String(tokenView.earned) }, showTokens ? ('Given ' + tokenView.given + ' of ' + D.GOAL + '. Earned ' + tokenView.earned + '.') : 'Nothing yet'),
+      showTokens ? h('p', { class: 'note' }, 'Today the map earned ' + tokenView.today + '. The chest adds none. Paper tokens change only when you tap Mark as given.') : null,
+      showTokens ? coinCells(tokenView.given) : null,
+      tokenRows.length ? h('ol', { id: 'token-ledger' }, tokenRows.map(r => h('li', { 'data-ledger-date': r.date }, r.date + ': +' + r.amount + (r.pending ? ' not given yet' : ' given')))) : h('p', { id: 'token-ledger' }, 'Nothing yet')));
+    document.getElementById('reports-extra').replaceChildren(sheet(
       h('h2', null, 'Reports & print'),
-      h('p', null, profile === 'dorian' ? (status.week + '. ' + status.today + '.') : (status.week + '.')),
+      h('p', null, status.reports === 'Nothing yet' ? 'Nothing yet' : (status.week + '. ' + status.today + '.')),
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn', id: 'print-week' }, 'Print weekly summary'),
-        profile === 'dorian' ? h('button', { type: 'button', class: 'btn', id: 'kinder-export' }, 'Export results (CSV)') : null));
+        profile === 'dorian' ? h('button', { type: 'button', class: 'btn', id: 'kinder-export' }, 'Export results (CSV)') : null)));
     applyTiles();
   }
   /* "Jump to" links: scroll smoothly (instantly for people who prefer reduced motion) and put keyboard focus on the section */

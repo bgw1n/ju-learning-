@@ -6,7 +6,9 @@
 - **My Stars.** A week strip, a streak, and a 100-coin grid toward a treasure.
 - **The day is saved.** A reload resumes the same map. A new day starts a fresh one.
 - **Backups are version 8** and include the map, the daily record, and the token ledger. A version 1 through 7 file still loads. A file with no plan leaves a plan that is already on this laptop.
-- **Grown-up page.** A switcher picks Dorian, Julianna, or Family. Work on this next sits on top (missed first tries for Dorian). Under it, a tile grid. Each tile opens a sub-page with Back and a jump list. Every card that used to be on the long page is on one of those tiles.
+- **Grown-up page.** Julianna and Dorian share one tile home: the same nine tiles, in the same order, with the same names and the same Work on this next strip. Only the numbers change. A tile with nothing to show yet says "Nothing yet". Family keeps its money page. Every old card is still on a tile, with Back and a jump list.
+- **Today's Map looks like an adventure.** A winding dotted path crosses a sky, clouds, and green hills. Big round stops, a rocket on the one to play, a bouncing Go!, gold coins, and a treasure chest. Coins fly to the counter, and Mission done gets a little confetti. Motion stays still when the device asks for less motion.
+- The map, the stars page, and the grown-up page sit in a centered column.
 - This is a preview. The skills-by-day grid, focused Fix-it rounds, and ten-frame games are not in this release. Julianna's games and the Family lessons are unchanged apart from this grown-up page.
 
 ## v19.1 (published Nov 16, 2026)

@@ -224,7 +224,10 @@
         if (opts.mapStop && window.JU.daily) {
           try {
             const awarded = await JU.daily.finishStop(opts.mapStop, { right: round.clean, total: round.played, activity: activity });
-            if (awarded && awarded.tokens) coins = awarded.tokens;
+            if (awarded && awarded.tokens) {
+              coins = awarded.tokens;
+              try { sessionStorage.setItem('ju_map_celebrate', String(coins)); } catch (e) { /* the map still shows the new total */ }
+            }
           } catch (e) { /* the round is saved even if the map coin could not be */ }
         }
         roundsDone++;
