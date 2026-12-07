@@ -1,6 +1,6 @@
 # Changelog
 
-## v21 (preview)
+## v21 (published Dec 6, 2026)
 - **Skills grid** on the grown-up page, for Dorian and Julianna. Eight skills down the side, about two weeks of days across. A square is green at 85% or more right on the first try, amber from 60 to 84%, red under 60% or when the same item was missed twice that day, and dashed when that skill was not played. Tap a square to see what was missed. The tile's one line says how many skills are red or amber. If there is nothing to show, it says Nothing yet.
 - **Work on this next** now comes from those red squares: a skill that was red on 2 or more of the last 3 days he played, the most-missed item first, then amber if fewer than 3 are red. The Fix-it stop uses that same item, so the strip and the grid agree.
 - **Fix-it focus rounds.** The Fix-it stop plays a round where at least 5 of the 10 questions are the weak item and its look-alikes, with hints already on.
@@ -9,8 +9,8 @@
 - **Go! stays off the pictures.** The green Go! sits in its own row above the ten frame, the groups, and count by tens, including while it bounces. It does not cover the pictures on a laptop, a tablet, or a phone.
 - **The skills grid fits the card** on a laptop (1280 and 1440). On a tablet or phone it scrolls sideways inside the card instead of running off the edge.
 - **Days follow the laptop.** A square and the map's new day use the local date, so Sunday late evening stays Sunday and a new map starts at local midnight.
-- This is a preview. The tune-with-real-data step is not in this release. Julianna's spelling weeks are unchanged.
-- Preview, not published yet.
+- The tune-with-real-data step is not in this release. Julianna's spelling weeks are unchanged.
+- Published Dec 6, 2026.
 
 ## v20 (published Dec 6, 2026)
 - **Today's Map** for Dorian, right after his PIN. Five stops unlock in order: Warm-up, New skill, Review, Fix-it, and Bonus. Fix-it is the item he has missed on the first try at least twice in his last three answers. Bonus is a game he picks. The map ends at a treasure chest that gives no extra coins, says Mission done, and opens free play. A grown-up can open free play early from the grown-up page.
