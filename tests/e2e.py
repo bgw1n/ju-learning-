@@ -1239,6 +1239,30 @@ def reading_speed(br):
         c.close()
     check(True, 'reading: screenshots saved under ' + ART)
 
+def map_clearance(page):
+    """Go!, the rocket, and the stop badge stay apart, including at both ends of the bounce."""
+    return page.evaluate("""() => {
+      const go = document.querySelector('[data-state="next"] .map-go');
+      const hero = document.querySelector('[data-state="next"] .map-hero');
+      const orb = document.querySelector('[data-state="next"] .map-orb');
+      if (!go || !hero || !orb) return ['missing'];
+      const anims = document.getAnimations();
+      const hit = (a, b) => {
+        const A = a.getBoundingClientRect(), B = b.getBoundingClientRect();
+        const gap = 4;
+        return !(A.right <= B.left + gap || B.right <= A.left + gap || A.bottom <= B.top + gap || B.bottom <= A.top + gap);
+      };
+      const bad = [];
+      [0, 400].forEach(t => {
+        anims.forEach(a => { try { a.pause(); a.currentTime = t; } catch (e) {} });
+        if (hit(go, hero)) bad.push('go-rocket');
+        if (hit(go, orb)) bad.push('go-badge');
+        if (hit(hero, orb)) bad.push('rocket-badge');
+      });
+      anims.forEach(a => { try { a.play(); } catch (e) {} });
+      return bad;
+    }""")
+
 def plan_shots(page, name, scroll=None, tags=None):
     sizes = tags or (('phone', {'width': 390, 'height': 844}), ('tablet', {'width': 768, 'height': 1024}))
     for tag, vp in sizes:
@@ -1290,6 +1314,13 @@ def plan_d(br):
     check(orb and orb['width'] >= 64 and orb['height'] >= 64, 'map stops are big tap targets')
     trail = page.locator('.map-trail-line').get_attribute('points') or ''
     check(trail.count(',') >= 6, 'the map draws a dotted path through every stop')
+    check(map_clearance(page) == [], 'Go! stays clear of the rocket and the badge on a phone')
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    page.wait_for_timeout(120)
+    check(map_clearance(page) == [], 'Go! stays clear of the rocket and the badge on a laptop')
+    chest = page.locator('[data-stop="chest"] .map-orb').bounding_box()
+    check(chest and chest['y'] >= 0 and chest['y'] + chest['height'] <= 800, 'the chest is on screen at 1280x800')
+    page.set_viewport_size({'width': 390, 'height': 844})
     for sid in ('new', 'review', 'fix', 'bonus', 'chest'):
         check(page.locator('[data-stop="%s"]' % sid).get_attribute('data-state') == 'locked', sid + ' is locked until the stop before it')
     page.click('[data-stop="review"]')

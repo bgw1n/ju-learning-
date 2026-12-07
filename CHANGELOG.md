@@ -1,6 +1,6 @@
 # Changelog
 
-## v20 (preview)
+## v20 (published Dec 6, 2026)
 - **Today's Map** for Dorian, right after his PIN. Five stops unlock in order: Warm-up, New skill, Review, Fix-it, and Bonus. Fix-it is the item he has missed on the first try at least twice in his last three answers. Bonus is a game he picks. The map ends at a treasure chest that gives no extra coins, says Mission done, and opens free play. A grown-up can open free play early from the grown-up page.
 - **Tokens.** Each stop is worth 2, so 10 a day. They are saved in a token ledger on this laptop. Mark as given records the paper tokens a grown-up handed him and shows the running total toward 100.
 - **My Stars.** A week strip, a streak, and a 100-coin grid toward a treasure.
@@ -9,7 +9,8 @@
 - **Grown-up page.** Julianna and Dorian share one tile home: the same nine tiles, in the same order, with the same names and the same Work on this next strip. Only the numbers change. A tile with nothing to show yet says "Nothing yet". Family keeps its money page. Every old card is still on a tile, with Back and a jump list.
 - **Today's Map looks like an adventure.** A winding dotted path crosses a sky, clouds, and green hills. Big round stops, a rocket on the one to play, a bouncing Go!, gold coins, and a treasure chest. Coins fly to the counter, and Mission done gets a little confetti. Motion stays still when the device asks for less motion.
 - The map, the stars page, and the grown-up page sit in a centered column.
-- This is a preview. The skills-by-day grid, focused Fix-it rounds, and ten-frame games are not in this release. Julianna's games and the Family lessons are unchanged apart from this grown-up page.
+- The skills-by-day grid, focused Fix-it rounds, and ten-frame games are not in this release. Julianna's games and the Family lessons are unchanged apart from this grown-up page.
+- Published Dec 6, 2026.
 
 ## v19.1 (published Nov 16, 2026)
 - **Countdown.** Flash practice and the one-minute read-aloud wait for a Ready tap, then a big 3, 2, 1, Go! The words stay put, and the 60-second clock stays at 1:00, until Go. Resuming a paused flash counts 3, 2, 1 before the words move again. A short beep marks each number when the browser allows it.
