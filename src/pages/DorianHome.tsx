@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { TopBar } from '../components/TopBar'
 import { WorldScene } from '../worlds/WorldScene'
-import { Mascot } from '../worlds/Mascots'
 import { loadUiState, grantCard, type CardDef } from '../lib/rewards'
 import { worldById } from '../worlds/worlds'
 import { ensureToday, GAMES, isUnlocked, nextIndex, openChest, SHELF_GAMES, tokenTotals } from '../lib/daily'
@@ -12,6 +11,8 @@ import { Celebration } from '../components/Celebration'
 import { sfx } from '../lib/sfx'
 import { say } from '../lib/speech'
 import { ChunkButton } from '../components/ChunkButton'
+import { MapHero } from '../components/MapHero'
+import { BottomDock } from '../components/BottomDock'
 
 export function DorianHome() {
   const nav = useNavigate()
@@ -20,6 +21,7 @@ export function DorianHome() {
   const [day, setDay] = useState<PlanDay | null>(null)
   const [cele, setCele] = useState(false)
   const [card, setCard] = useState<CardDef | null>(null)
+  const [shelf, setShelf] = useState(false)
   const tokens = tokenTotals()
 
   useEffect(() => {
@@ -29,20 +31,21 @@ export function DorianHome() {
 
   if (!day) return <div className="min-h-screen bg-[#1b2a4a] p-10 text-white">Loading map…</div>
   const next = nextIndex(day)
+  const free = !!(day.freePlay || day.chest)
 
   return (
-    <div className="relative min-h-screen overflow-hidden" data-screen="dorian">
+    <div className="relative min-h-screen overflow-hidden pb-28" data-screen="dorian">
       <WorldScene world={ui.activeWorld} />
       <TopBar title="Dorian" tokens={tokens.today} />
-      <div className="relative z-10 mx-auto w-[min(1180px,calc(100%-48px))] pb-10">
-        <div className="flex items-center gap-4">
-          <Mascot id={theme.mascot} size={96} cheer />
-          <div>
-            <h2 className="m-0 text-3xl font-bold text-white">Today’s Adventure Map</h2>
-            <p className="text-white/90">Five stops, then the treasure chest. Each stop is 2 tokens.</p>
-          </div>
-        </div>
+      <div className="relative z-10 mx-auto w-[min(1180px,calc(100%-48px))]">
+        <MapHero
+          mascot={theme.mascot}
+          name={theme.mascotName}
+          title="Today’s Adventure Map"
+          line="Five stops, then the treasure chest. Each stop is 2 tokens."
+        />
         <QuestTrail
+          world={ui.activeWorld}
           stops={day.stops.map((s, i) => ({
             id: s.slot,
             title: s.title,
@@ -70,8 +73,8 @@ export function DorianHome() {
             ensureToday().then(setDay)
           }}
         />
-        {(day.freePlay || day.chest) && (
-          <section className="mt-2 rounded-[24px] bg-white/90 p-5" data-free-play>
+        {shelf && free && (
+          <section className="mb-4 rounded-[24px] bg-white/92 p-5" data-free-play>
             <h3 className="mt-0 text-2xl font-bold">Free Play · 20 shelf games</h3>
             <div className="grid grid-cols-5 gap-3">
               {SHELF_GAMES.map((id) => (
@@ -80,10 +83,13 @@ export function DorianHome() {
             </div>
           </section>
         )}
-        <div className="mt-4">
-          <ChunkButton tone="ghost" onClick={() => nav('/kinder/count')}>Play Count</ChunkButton>
-        </div>
       </div>
+      <BottomDock>
+        <ChunkButton tone="gold" onClick={() => nav('/kinder/count')}>Play Count</ChunkButton>
+        <ChunkButton tone={free ? 'green' : 'ghost'} onClick={() => free ? setShelf((v) => !v) : undefined} disabled={!free}>
+          {free ? 'Free Play' : 'Free Play locked'}
+        </ChunkButton>
+      </BottomDock>
       {cele && <Celebration title="Mission done!" mascot={theme.mascot} card={card} onClose={() => setCele(false)} />}
     </div>
   )

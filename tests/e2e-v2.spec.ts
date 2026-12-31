@@ -46,7 +46,7 @@ test.describe('v2 family learning', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     await expect(page.locator('[data-screen="login"]')).toBeVisible()
-    await shot(page, 'login-1440.png')
+    await shot(page, 'login-v2-1440.png')
     await noOverlap(page, '[data-profile-grid] button')
 
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -72,6 +72,43 @@ test.describe('v2 family learning', () => {
     await page.goto('/#/album')
     await expect(page.locator('[data-screen="album"]')).toBeVisible()
     await expect(page.locator('[data-card="fern-fox"]')).toBeVisible()
+    await shot(page, 'card-album-v2-1440.png')
+
+    await page.evaluate(() => {
+      localStorage.setItem('ju_ui_v2_worlds', JSON.stringify({
+        unlockedWorlds: ['whisperwood', 'volcano', 'coral', 'starlight', 'arcade'],
+        activeWorld: 'volcano',
+        streak: { julianna: 0, dorian: 0, family: 0, last: {} },
+      }))
+    })
+    await login(page, 'dorian', '1357')
+    await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
+    await shot(page, 'volcano-valley-map-v4-1440.png')
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('ju_ui_v2_worlds') || '{}')
+      raw.activeWorld = 'coral'
+      localStorage.setItem('ju_ui_v2_worlds', JSON.stringify(raw))
+    })
+    await page.reload()
+    await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
+    await shot(page, 'coral-kingdom-map-v4-1440.png')
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('ju_ui_v2_worlds') || '{}')
+      raw.activeWorld = 'starlight'
+      localStorage.setItem('ju_ui_v2_worlds', JSON.stringify(raw))
+    })
+    await page.reload()
+    await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
+    await shot(page, 'starlight-citadel-map-v6-1440.png')
+    await page.evaluate(() => {
+      const raw = JSON.parse(localStorage.getItem('ju_ui_v2_worlds') || '{}')
+      raw.activeWorld = 'arcade'
+      localStorage.setItem('ju_ui_v2_worlds', JSON.stringify(raw))
+    })
+    await page.reload()
+    await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
+    await shot(page, 'turbo-pixel-arcade-map-v4-1440.png')
+    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
   })
 
   test('dorian map and a kindergarten game', async ({ page }) => {
@@ -79,7 +116,11 @@ test.describe('v2 family learning', () => {
     await login(page, 'dorian', '1357')
     await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
     await expect(page.locator('[data-quest-trail]')).toBeVisible()
-    await shot(page, 'whisperwood-map-1440.png')
+    await shot(page, 'whisperwood-map-v3-1440.png')
+    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
+    await page.setViewportSize({ width: 1440, height: 900 })
     await page.locator('[data-stop="warmup"]').click()
     await expect(page.locator('[data-calm-question]')).toBeVisible({ timeout: 15000 })
     await shot(page, 'calm-question-1440.png')
@@ -96,7 +137,10 @@ test.describe('v2 family learning', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await login(page, 'julianna', '0518')
     await expect(page.locator('[data-screen="julianna"]')).toBeVisible()
-    await shot(page, 'julianna-quest-map-1440.png')
+    await shot(page, 'julianna-quest-map-v3-1440.png')
+    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
     await page.goto('/#/play/multiply')
     await expect(page.locator('[data-math-mode="multiply"]')).toBeVisible()
     const fact = await page.locator('[data-fact]').getAttribute('data-fact')
@@ -128,7 +172,7 @@ test.describe('v2 family learning', () => {
       if (await page.locator('[data-next]').count()) await page.locator('[data-next]').click()
     }
     await expect(page.locator('[data-stock-market]')).toBeVisible()
-    await shot(page, 'family-stock-market-1440.png')
+    await shot(page, 'family-stock-market-v2-1440.png')
     await page.locator('[data-company="aapl"]').getByRole('button', { name: 'Buy' }).click()
     await page.locator('[data-next-day]').click()
   })
@@ -144,7 +188,8 @@ test.describe('v2 family learning', () => {
     await login(page, 'parent', '1821')
     await expect(page.locator('[data-action-center]')).toBeVisible()
     await expect(page.locator('[data-action-card="spelling"]')).toBeVisible()
-    await shot(page, 'parent-action-center-1440.png')
+    await shot(page, 'parent-dashboard-polish-1440.png')
+    await expect(page.locator('[data-tile-grid]')).not.toContainText('Open')
     await page.locator('[data-tile="skills"]').click()
     await expect(page.locator('[data-skills-grid]')).toBeVisible()
     await expect(page.locator('[data-skills-grid]')).toContainText('Spelling')
@@ -216,10 +261,11 @@ test.describe('v2 family learning', () => {
     })
     await page.goto('/#/album')
     await expect(page.locator('[data-card="fern-fox"]')).toContainText('Fern the Fox')
+    await shot(page, 'card-album-owned-v2-1440.png')
     await page.locator('[data-card="fern-fox"]').click()
     await expect(page.locator('[data-celebration]')).toBeVisible()
     await expect(page.locator('[data-card-reveal="fern-fox"]')).toBeVisible()
     await page.waitForTimeout(700)
-    await shot(page, 'celebration-card-reveal-1440.png')
+    await shot(page, 'card-reveal-v3-1440.png')
   })
 })

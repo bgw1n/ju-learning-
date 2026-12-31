@@ -6,6 +6,7 @@ import { WORLDS } from '../worlds/worlds'
 import { WorldScene } from '../worlds/WorldScene'
 import { Mascot } from '../worlds/Mascots'
 import { ChunkButton } from '../components/ChunkButton'
+import { CollectibleCard } from '../components/CollectibleCard'
 
 export function ShopPage() {
   const [ui, setUi] = useState(loadUiState())
@@ -52,17 +53,10 @@ export function AlbumPage() {
         <Link to="/" className="chunk bg-white">Home</Link>
         <h1 className="mt-4 text-4xl font-bold text-white">Collectible Card Album</h1>
         <p className="text-white">Cards come from daily maps, treasure chests, and streaks.</p>
-        <div className="mt-6 grid grid-cols-5 gap-3">
-          {CARDS.map((c) => {
-            const owned = ui.cards.includes(c.id)
-            return (
-              <button key={c.id} data-card={c.id} data-owned={owned ? '1' : '0'} className={`rounded-2xl border-4 p-3 text-left ${c.rarity === 'legendary' && owned ? 'holo border-[#f5c542]' : 'border-white/40 bg-white/90'}`} onClick={() => owned && setReveal(c)}>
-                <div className="text-xs font-bold uppercase">{c.rarity}</div>
-                <div className="font-bold">{owned ? c.name : '???'}</div>
-                <div className="text-sm">{owned ? c.blurb : 'Keep playing to find this card.'}</div>
-              </button>
-            )
-          })}
+        <div className="mt-6 grid grid-cols-5 gap-4">
+          {CARDS.map((c) => (
+            <CollectibleCard key={c.id} card={c} owned={ui.cards.includes(c.id)} onClick={() => ui.cards.includes(c.id) && setReveal(c)} />
+          ))}
         </div>
       </div>
       {reveal && <Celebration title="Card reveal!" mascot="fern" card={reveal} onClose={() => setReveal(null)} />}

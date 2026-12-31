@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { TopBar } from '../components/TopBar'
 import { WorldScene } from '../worlds/WorldScene'
-import { Mascot } from '../worlds/Mascots'
 import { loadUiState } from '../lib/rewards'
 import { worldById } from '../worlds/worlds'
 import { JULIANNA_STOPS, juliannaQuestToday, openJuliannaChest } from '../lib/quest'
@@ -12,6 +11,8 @@ import { grantCard, type CardDef } from '../lib/rewards'
 import { sfx } from '../lib/sfx'
 import { currentWeek } from '../lib/data'
 import { ChunkButton } from '../components/ChunkButton'
+import { MapHero } from '../components/MapHero'
+import { BottomDock } from '../components/BottomDock'
 
 const GAMES = [
   { id: 'unscramble', title: 'Unscramble', blurb: 'Tap letters to build the word' },
@@ -34,6 +35,7 @@ export function JuliannaHome() {
   const [card, setCard] = useState<CardDef | null>(null)
   const [cele, setCele] = useState(false)
   const [week, setWeek] = useState('')
+  const [shelf, setShelf] = useState(false)
 
   useEffect(() => { currentWeek().then((w) => setWeek(w.label || w.id)).catch(() => setWeek('')) }, [])
 
@@ -42,20 +44,21 @@ export function JuliannaHome() {
     const prevDone = i === 0 || quest.stops[i - 1]?.done
     return { ...s, state: done ? 'done' as const : prevDone ? (quest.stops.findIndex((x) => !x.done) === i ? 'next' as const : 'open' as const) : 'locked' as const }
   })
+  const free = !!(quest.freePlay || quest.chest)
 
   return (
-    <div className="relative min-h-screen overflow-hidden" data-screen="julianna">
+    <div className="relative min-h-screen overflow-hidden pb-28" data-screen="julianna">
       <WorldScene world={ui.activeWorld} />
       <TopBar title="Julianna" stars />
-      <div className="relative z-10 mx-auto w-[min(1180px,calc(100%-48px))] pb-10">
-        <div className="flex items-center gap-4">
-          <Mascot id={theme.mascot} size={96} cheer />
-          <div>
-            <h2 className="m-0 text-3xl font-bold text-white">Daily Quest Map</h2>
-            <p className="text-white/90">{theme.name} · {week}</p>
-          </div>
-        </div>
+      <div className="relative z-10 mx-auto w-[min(1180px,calc(100%-48px))]">
+        <MapHero
+          mascot={theme.mascot}
+          name={theme.mascotName}
+          title="Daily Quest Map"
+          line={`${theme.name} · ${week || 'This week'} · Stars for every stop`}
+        />
         <QuestTrail
+          world={ui.activeWorld}
           stops={stops}
           chest={quest.chest ? 'done' : quest.stops.every((s) => s.done) ? 'next' : 'locked'}
           onStop={(id) => {
@@ -72,8 +75,8 @@ export function JuliannaHome() {
             setQuest(juliannaQuestToday())
           }}
         />
-        {(quest.freePlay || quest.chest) && (
-          <section className="mt-4 rounded-[24px] bg-white/90 p-5" data-free-play>
+        {shelf && free && (
+          <section className="mb-4 rounded-[24px] bg-white/92 p-5" data-free-play>
             <h3 className="mt-0 text-2xl font-bold">Free Play</h3>
             <div className="grid grid-cols-5 gap-3">
               {GAMES.map((g) => (
@@ -85,13 +88,13 @@ export function JuliannaHome() {
             </div>
           </section>
         )}
-        {!quest.freePlay && (
-          <p className="mt-2 text-white">Finish the five stops to open Free Play. You can still open a game from the grown-up preview.</p>
-        )}
-        <div className="mt-4">
-          <ChunkButton tone="ghost" onClick={() => nav('/play/unscramble')}>Practice spelling now</ChunkButton>
-        </div>
       </div>
+      <BottomDock>
+        <ChunkButton tone="gold" onClick={() => nav('/play/unscramble')}>Practice spelling now</ChunkButton>
+        <ChunkButton tone={free ? 'green' : 'ghost'} disabled={!free} onClick={() => free && setShelf((v) => !v)}>
+          {free ? 'Free Play' : 'Finish 5 stops for Free Play'}
+        </ChunkButton>
+      </BottomDock>
       {cele && <Celebration title="Quest chest!" mascot={theme.mascot} card={card} onClose={() => setCele(false)} />}
     </div>
   )

@@ -3,23 +3,26 @@ import { useNavigate } from 'react-router-dom'
 import { dorianGrid, juliannaGrid, skillStatus, workNext, type SkillGrid } from '../lib/skills'
 import { exportAll, importAll, storage } from '../lib/storage'
 import { packZip, unpackZip } from '../lib/zip'
-import { markGiven, tokenTotals } from '../lib/daily'
+import { dorianStreak, markGiven, tokenTotals } from '../lib/daily'
 import { ChunkButton } from '../components/ChunkButton'
 import { loadLessonsIndex } from '../lib/data'
 import { loadUiState, saveUiState } from '../lib/rewards'
+import { dateKey } from '../lib/uid'
 
 type Profile = 'julianna' | 'dorian' | 'family'
 const TILES = [
-  { id: 'today', name: 'Today' },
-  { id: 'week', name: 'This week' },
-  { id: 'skills', name: 'Skills grid' },
-  { id: 'fixit', name: 'Fix-it list' },
-  { id: 'tokens', name: 'Tokens' },
-  { id: 'words', name: 'Words & games' },
-  { id: 'money', name: 'Money lessons' },
-  { id: 'reports', name: 'Reports & print' },
-  { id: 'settings', name: 'Settings' },
+  { id: 'today', name: 'Today', icon: '☀', color: '#ffe08a' },
+  { id: 'week', name: 'This week', icon: '📅', color: '#c9e7ff' },
+  { id: 'skills', name: 'Skills grid', icon: '▦', color: '#d7f5d0' },
+  { id: 'fixit', name: 'Fix-it list', icon: '🔧', color: '#ffd6c2' },
+  { id: 'tokens', name: 'Tokens', icon: '🪙', color: '#ffe9a0' },
+  { id: 'words', name: 'Words & games', icon: '📚', color: '#e4d7ff' },
+  { id: 'money', name: 'Money lessons', icon: '💡', color: '#d4f3ee' },
+  { id: 'reports', name: 'Reports & print', icon: '🖨', color: '#f3e6d4' },
+  { id: 'settings', name: 'Settings', icon: '⚙', color: '#e6ebf2' },
 ]
+const NAMES: Record<Profile, string> = { julianna: 'Julianna', dorian: 'Dorian', family: 'Family' }
+const BADGE: Record<Profile, string> = { julianna: '★', dorian: '☀', family: '◆' }
 
 export function ParentHome() {
   const nav = useNavigate()
@@ -38,6 +41,7 @@ export function ParentHome() {
 
   const next = useMemo(() => grid ? workNext(grid) : [], [grid])
   const tokens = tokenTotals()
+  const summaries = tileSummaries(profile, grid, tokens, lessonsDone)
 
   async function saveBackup() {
     const data = await exportAll({ recordings: true })
@@ -70,7 +74,15 @@ export function ParentHome() {
         </div>
         <div className="mt-4 flex gap-2">
           {(['julianna', 'dorian', 'family'] as Profile[]).map((p) => (
-            <ChunkButton key={p} tone={profile === p ? 'blue' : 'ghost'} data-profile-switch={p} onClick={() => { setProfile(p); setTile(null) }}>{p}</ChunkButton>
+            <button
+              key={p}
+              data-profile-switch={p}
+              className={`chunk flex items-center gap-2 ${profile === p ? 'bg-[#4aa3ff] text-white' : 'bg-white'}`}
+              onClick={() => { setProfile(p); setTile(null) }}
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/10 text-sm">{BADGE[p]}</span>
+              {NAMES[p]}
+            </button>
           ))}
         </div>
 
@@ -79,13 +91,23 @@ export function ParentHome() {
             <section className="mt-6 rounded-2xl bg-white p-5 shadow" data-action-center>
               <h2 className="mt-0 text-2xl font-bold">What to Work On Next</h2>
               {profile === 'family' && <p>Family lessons finished: {lessonsDone} of 16.</p>}
-              {profile !== 'family' && next.length === 0 && <p>Nothing urgent. Keep the daily map going.</p>}
+              {profile !== 'family' && next.length === 0 && (
+                <div className="flex items-center gap-3">
+                  <span className="status-pill green">Green</span>
+                  <p className="m-0">Nothing urgent. Keep the daily map going.</p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 {next.map((c) => (
                   <div key={c.skill} className="rounded-xl border p-4" data-action-card={c.skill}>
-                    <div className="font-bold">{c.name} · {c.tone}</div>
-                    <div>{c.item || 'Practice this skill'}</div>
-                    <ChunkButton tone="green" className="mt-2" data-fixit-launch={c.activity} onClick={() => {
+                    <div className="flex items-center gap-2">
+                      <span className={`status-pill ${c.tone === 'red' ? 'red' : 'amber'}`}>{c.tone === 'red' ? 'Red' : 'Amber'}</span>
+                      <div className="font-bold">{c.name}</div>
+                    </div>
+                    <p className="mt-2 mb-0 text-sm text-slate-600">
+                      {c.item ? `Missed “${c.item}” ${c.misses || 1} time${(c.misses || 1) === 1 ? '' : 's'} recently.` : 'This skill needs another look.'}
+                    </p>
+                    <ChunkButton tone="green" className="mt-3" data-fixit-launch={c.activity} onClick={() => {
                       if (profile === 'dorian') nav('/kinder/' + (c.activity || 'sight') + '?preview=1')
                       else nav('/play/' + (c.activity === 'reading' ? 'reading' : c.activity === 'math' || c.activity === 'multiply' ? 'multiply' : 'review'))
                     }}>Launch Fix-it</ChunkButton>
@@ -95,9 +117,12 @@ export function ParentHome() {
             </section>
             <div className="mt-6 grid grid-cols-3 gap-4" data-tile-grid>
               {TILES.map((t) => (
-                <button key={t.id} className="chunk min-h-[110px] bg-white text-left" data-tile={t.id} onClick={() => setTile(t.id)}>
-                  <div className="text-xl font-bold">{t.name}</div>
-                  <div className="mt-1 text-sm text-slate-600">{t.id === 'skills' && grid ? skillStatus(grid) : t.id === 'tokens' && profile === 'dorian' ? tokens.pending + ' to hand out' : 'Open'}</div>
+                <button key={t.id} className="chunk min-h-[118px] bg-white text-left" data-tile={t.id} onClick={() => setTile(t.id)}>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-2xl text-lg" style={{ background: t.color }}>{t.icon}</span>
+                    <div className="text-xl font-bold">{t.name}</div>
+                  </div>
+                  <div className="mt-2 text-sm font-semibold text-slate-600">{summaries[t.id as keyof typeof summaries]}</div>
                 </button>
               ))}
             </div>
@@ -150,6 +175,74 @@ export function ParentHome() {
   )
 }
 
+function tileSummaries(profile: Profile, grid: SkillGrid | null, tokens: ReturnType<typeof tokenTotals>, lessonsDone: number) {
+  const today = dateKey()
+  const ui = loadUiState()
+  const backup = storage.getLastBackup()
+  const skills = grid ? skillCounts(grid) : { g: 0, a: 0, r: 0 }
+  const fixit = grid ? workNext(grid).length : 0
+  if (profile === 'dorian') {
+    const day = storage.getPlan('dorian').days[today]
+    const done = day ? day.stops.filter((s) => s.done).length : 0
+    const k = storage.getKinder('dorian')
+    const right = k.answers.filter((a) => a.correct).length
+    const acc = k.answers.length ? Math.round((right / k.answers.length) * 100) : 0
+    return {
+      today: `${done} of 5 stops · ${day?.tokens || 0} tokens`,
+      week: `${dorianStreak()} day streak · ${acc}% accuracy`,
+      skills: grid ? `${skills.g} green · ${skills.a} amber · ${skills.r} red` : 'Loading skills',
+      fixit: `${fixit} in the Fix-it queue`,
+      tokens: `${tokens.pending} owed · ${tokens.given} given`,
+      words: `${k.answers.length} answers · ${k.rounds.length} rounds`,
+      money: `${lessonsDone} of 16 lessons`,
+      reports: backup ? 'Backup saved' : 'No backup yet',
+      settings: ui.settings.mute || ui.settings.muteDorian ? 'Sound muted' : 'Sound on',
+    }
+  }
+  if (profile === 'julianna') {
+    const rs = storage.getResults('julianna')
+    const todayN = rs.filter((r) => r.ts.slice(0, 10) === today).length
+    const right = rs.filter((r) => r.correct).length
+    const acc = rs.length ? Math.round((right / rs.length) * 100) : 0
+    const quest = ui.quest[today]
+    const stops = quest ? quest.stops.filter((s) => s.done).length : 0
+    return {
+      today: `${stops} of 5 quest stops · ${todayN} answers`,
+      week: `${ui.streak.julianna} day streak · ${acc}% spelling`,
+      skills: grid ? `${skills.g} green · ${skills.a} amber · ${skills.r} red` : skillStatus(grid || { dates: [], rows: [], today }),
+      fixit: `${fixit} in the Fix-it queue`,
+      tokens: 'Stars only · no real tokens',
+      words: `${rs.length} spelling · ${storage.getMath().rounds.length} math · ${storage.getReading().rounds.length} reading`,
+      money: `${lessonsDone} of 16 lessons`,
+      reports: backup ? 'Backup saved' : 'No backup yet',
+      settings: ui.settings.mute || ui.settings.muteJulianna ? 'Sound muted' : 'Sound on',
+    }
+  }
+  return {
+    today: `${lessonsDone} of 16 lessons finished`,
+    week: `${ui.streak.family} day family streak`,
+    skills: 'Family uses lesson progress',
+    fixit: 'Keep going with the next lesson',
+    tokens: 'Tokens stay on Dorian’s map',
+    words: 'Money course · 16 lessons',
+    money: `${lessonsDone} of 16 lessons`,
+    reports: backup ? 'Backup saved' : 'No backup yet',
+    settings: ui.settings.mute ? 'Sound muted' : 'Sound on',
+  }
+}
+
+function skillCounts(grid: SkillGrid) {
+  let g = 0, a = 0, r = 0
+  grid.rows.forEach((row) => {
+    const last = [...row.cells].reverse().find((c) => c.color !== 'n')
+    if (!last) return
+    if (last.color === 'g') g++
+    else if (last.color === 'a') a++
+    else if (last.color === 'r') r++
+  })
+  return { g, a, r }
+}
+
 function SkillsView({ grid }: { grid: SkillGrid }) {
   return (
     <div className="mt-4 overflow-x-auto" data-skills-grid>
@@ -177,12 +270,12 @@ function SkillsView({ grid }: { grid: SkillGrid }) {
 
 function TodayPanel({ profile }: { profile: Profile }) {
   if (profile === 'dorian') {
-    const day = storage.getPlan('dorian').days[new Date().toISOString().slice(0, 10)]
+    const day = storage.getPlan('dorian').days[dateKey()]
     const done = day ? day.stops.filter((s) => s.done).length : 0
     return <p className="mt-4">Dorian’s map today: {done} of 5 stops. Tokens on the map: {day?.tokens || 0}.</p>
   }
   if (profile === 'julianna') {
-    const rs = storage.getResults('julianna').filter((r) => r.ts.slice(0, 10) === new Date().toISOString().slice(0, 10))
+    const rs = storage.getResults('julianna').filter((r) => r.ts.slice(0, 10) === dateKey())
     return <p className="mt-4">Julianna spelling answers today: {rs.length}. Math rounds saved: {storage.getMath().rounds.length}.</p>
   }
   const done = Object.keys(storage.getLessons().complete).length
