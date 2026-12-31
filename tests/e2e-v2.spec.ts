@@ -276,6 +276,25 @@ test.describe('v2 family learning', () => {
     expect(result.math).toBe(12)
   })
 
+  test('elevenlabs manifest and sample clips load', async ({ page }) => {
+    const manifest = await page.request.get('/audio/el-manifest.json')
+    expect(manifest.status()).toBe(200)
+    const body = await manifest.json() as Record<string, string>
+    expect(Object.keys(body).length).toBeGreaterThanOrEqual(128)
+    expect(body['prompt-dorian-hello']).toBe('audio/el/prompt-dorian-hello.mp3')
+    expect(body['prompt-yes']).toBe('audio/el/prompt-yes.mp3')
+    expect(body['yes-']).toBe('audio/el/prompt-yes.mp3')
+    expect(body['sent-see-full']).toBe('audio/el/sent-see-full.mp3')
+    expect(body['misc-blank']).toBe('audio/el/misc-blank.mp3')
+    expect(body['num-7']).toBe('audio/el/num-7.mp3')
+    expect(body['num-none']).toBe('audio/el/num-none.mp3')
+    for (const path of ['/audio/el/prompt-dorian-hello.mp3', '/audio/el/prompt-julianna-hello.mp3', '/audio/el/sight-she.mp3', '/audio/el/word-cat.mp3', '/audio/el/num-7.mp3', '/audio/el/misc-blank.mp3', '/audio/el/sent-see-full.mp3']) {
+      const clip = await page.request.get(path)
+      expect(clip.status(), path).toBe(200)
+      expect((await clip.body()).byteLength).toBeGreaterThan(500)
+    }
+  })
+
   test('celebration card reveal hook', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')

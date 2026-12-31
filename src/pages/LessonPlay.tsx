@@ -20,9 +20,13 @@ export function LessonPlay() {
   const screen = lesson?.screens[i]
 
   useEffect(() => {
-    if (screen?.text) say(screen.text)
-    if (screen?.prompt) say(screen.prompt)
-  }, [screen])
+    const run = async () => {
+      if (i === 0 && lesson) await say('Lesson start', { clip: 'prompt-lesson-start' })
+      if (screen?.text) await say(screen.text)
+      if (screen?.prompt) await say(screen.prompt)
+    }
+    run()
+  }, [screen, i, lesson])
 
   if (!lesson) return <div className="calm-screen p-10">Loading lesson…</div>
   if (lesson.market && i >= lesson.screens.length && !talk) {
@@ -39,6 +43,7 @@ export function LessonPlay() {
           storage.setLessons(s)
           storage.addSticker('family', 'money', 'family:lesson-' + id, true)
           addStars(5)
+          say('We finished', { clip: 'prompt-we-finished' })
           nav('/family')
         }}>We finished!</ChunkButton>
       </div>

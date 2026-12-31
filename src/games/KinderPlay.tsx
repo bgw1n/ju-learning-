@@ -12,6 +12,7 @@ type Q = {
   id: string
   prompt: string
   clip?: string
+  speak?: string
   visual?: string
   choices: { id: string; label: string; right?: boolean }[]
   answer: string
@@ -57,8 +58,10 @@ export function KinderPlay({ activity }: { activity: string }) {
     setBuilt('')
     setGo(true)
     const run = async () => {
-      if (q.clip) await sayClipOrText(q.clip, q.prompt)
+      if (q.speak) await say(q.speak)
+      else if (q.clip) await sayClipOrText(q.clip, q.prompt)
       else await say(q.prompt)
+      await say('Go', { clip: 'prompt-go' })
       sfx.go('dorian')
     }
     run()
@@ -76,16 +79,23 @@ export function KinderPlay({ activity }: { activity: string }) {
         setBestStreak((b) => Math.max(b, next))
         return next
       })
-      say('Yes!')
     } else {
       setStreak(0)
-      say('Let’s try again.')
     }
     if (!preview) saveKinderAnswer(activity === 'warmup' ? 'sight' : activity, q.id, ok, { session })
-    setTimeout(() => {
+    void (async () => {
+      if (ok) {
+        await say('Yes!', { clip: 'prompt-yes' })
+        const sightWord = sight.find((w) => w.word === q.id)
+        if (sightWord?.sentence && (activity === 'sight' || activity === 'warmup')) {
+          await say(`{{t:${sightWord.word}-full|${sightWord.sentence}}}`)
+        }
+      } else {
+        await say('Let’s try again.', { clip: 'prompt-try-again' })
+      }
       if (idx + 1 >= questions.length) finish(ok ? right + 1 : right, ok ? Math.max(bestStreak, streak + 1) : bestStreak)
       else setIdx(idx + 1)
-    }, 700)
+    })()
   }
 
   function tapLetter(ch: string) {
@@ -104,16 +114,16 @@ export function KinderPlay({ activity }: { activity: string }) {
           setBestStreak((b) => Math.max(b, next))
           return next
         })
-        say('You built ' + q.build)
       } else {
         setStreak(0)
-        say('Let’s try again.')
       }
       if (!preview) saveKinderAnswer('build', q.build, ok, { session })
-      setTimeout(() => {
+      void (async () => {
+        if (ok) await say('You built ' + q.build)
+        else await say('Let’s try again.', { clip: 'prompt-try-again' })
         if (idx + 1 >= questions.length) finish(ok ? right + 1 : right, ok ? Math.max(bestStreak, streak + 1) : bestStreak)
         else setIdx(idx + 1)
-      }, 800)
+      })()
     }
   }
 
@@ -144,7 +154,7 @@ export function KinderPlay({ activity }: { activity: string }) {
       <div className="mx-auto flex w-[min(980px,100%)] items-center justify-between">
         <ChunkButton tone="ghost" onClick={() => nav('/dorian')}>Home</ChunkButton>
         <div className="text-lg font-bold">{meta.title}</div>
-        <ChunkButton tone="calm" onClick={() => q.clip ? sayClipOrText(q.clip, q.prompt) : say(q.prompt)}>Hear it again</ChunkButton>
+        <ChunkButton tone="calm" onClick={() => q.speak ? say(q.speak) : q.clip ? sayClipOrText(q.clip, q.prompt) : say(q.prompt)}>Hear it again</ChunkButton>
       </div>
       <div className="mx-auto mt-8 w-[min(980px,100%)] rounded-[28px] bg-white p-8 shadow">
         <p className="text-center text-3xl font-bold">{q.prompt}</p>
@@ -199,11 +209,24 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
     }))
   }
   if ((activity === 'sight' || activity === 'warmup') && sight.length) {
+    const sentenceWords = sight.filter((w) => w.sentence && (w.pre || w.post))
     return Array.from({ length: n }).map((_, i) => {
-      const w = sight[i % sight.length]
+      const gap = i % 2 === 1 && sentenceWords.length > 0
+      const w = gap ? sentenceWords[Math.floor(i / 2) % sentenceWords.length] : sight[i % sight.length]
       const wrong = sight.filter((x) => x.word !== w.word).slice(0, 3)
       const choices = shuffle([{ id: w.word, label: w.word === 'i' ? 'I' : w.word, right: true }, ...wrong.map((x) => ({ id: x.word, label: x.word === 'i' ? 'I' : x.word }))])
-      return { id: w.word, prompt: 'Find the word', clip: 'sight-' + w.word, visual: w.pic, choices, answer: w.word }
+      const speak = gap
+        ? [w.pre ? `{{t:${w.word}-pre|${w.pre}}}` : '', '{{m:blank|blank}}', w.post ? `{{t:${w.word}-post|${w.post}}}` : ''].filter(Boolean).join(' ')
+        : `Find the word {{g:${w.word}|${w.word}}}`
+      return {
+        id: w.word,
+        prompt: gap ? [w.pre, '___', w.post].filter(Boolean).join(' ') : 'Find the word',
+        clip: gap ? 'misc-blank' : 'sight-' + w.word,
+        speak,
+        visual: w.pic,
+        choices,
+        answer: w.word,
+      }
     })
   }
   if (activity === 'count' || activity === 'frames' || activity === 'groups' || activity === 'tens' || activity === 'hundred' || activity === 'more' || activity === 'graph') {
@@ -211,19 +234,22 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
       if (activity === 'frames') {
         const filled = 1 + (i % 8)
         const need = 10 - filled
-        return numQ('10-' + filled, 'How many more make ten?', '●'.repeat(filled) + '○'.repeat(need), need, 0, 9)
+        return withPrompt(numQ('10-' + filled, 'How many more make ten?', '●'.repeat(filled) + '○'.repeat(need), need, 0, 9), 'prompt-how-many-more-make-ten')
       }
       if (activity === 'groups') {
         const g = 1 + (i % 6)
-        return numQ('g-' + g, 'How many full groups?', Array.from({ length: g }).map(() => '⬤⬤⬤⬤⬤⬤⬤⬤⬤⬤').join('  '), g, 1, 8)
+        return withPrompt(numQ('g-' + g, 'How many full groups?', Array.from({ length: g }).map(() => '⬤⬤⬤⬤⬤⬤⬤⬤⬤⬤').join('  '), g, 1, 8), 'prompt-how-many-full-groups')
       }
       if (activity === 'tens') {
         const total = 10 * (1 + (i % 8))
-        return numQ('tens-' + total, 'Count by tens. What number?', '🔟 '.repeat(total / 10), total, 10, 100)
+        return withPrompt(numQ('tens-' + total, 'Count by tens. What number?', '🔟 '.repeat(total / 10), total, 10, 100), 'prompt-count-by-tens')
       }
       if (activity === 'hundred') {
         const mid = 10 + i
-        return numQ(String(mid), `${mid - 1},  __, ${mid + 1}`, '', mid, 1, 50)
+        return {
+          ...numQ(String(mid), `${mid - 1},  __, ${mid + 1}`, '', mid, 1, 50),
+          speak: `{{n:${mid - 1}|${mid - 1}}} {{m:blank|blank}} {{n:${mid + 1}|${mid + 1}}}`,
+        }
       }
       if (activity === 'more') {
         const a = 3 + (i % 5), b = 1 + (i % 3)
@@ -235,7 +261,7 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
         }
       }
       const count = 3 + (i % 8)
-      return numQ(String(count), 'How many?', '⭐'.repeat(count), count, 1, 20)
+      return withPrompt(numQ(String(count), 'How many?', '⭐'.repeat(count), count, 1, 20), 'prompt-how-many')
     })
   }
   if (activity === 'add' || activity === 'take') {
@@ -243,9 +269,15 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
       const a = 2 + (i % 5), b = 1 + (i % 3)
       if (activity === 'take') {
         const left = Math.max(0, a - 1)
-        return numQ('t' + a + '-1', 'How many are left?', '🎈'.repeat(left), left, 0, 10)
+        return {
+          ...numQ('t' + a + '-1', 'How many are left?', '🎈'.repeat(left), left, 0, 10),
+          speak: `{{n:${a}|${a}}} take away {{n:1|1}}`,
+        }
       }
-      return numQ(a + '-' + b, a + ' plus ' + b, '🍎'.repeat(a) + ' + ' + '🍏'.repeat(b), a + b, 0, 12)
+      return {
+        ...numQ(a + '-' + b, a + ' plus ' + b, '🍎'.repeat(a) + ' + ' + '🍏'.repeat(b), a + b, 0, 12),
+        speak: `{{n:${a}|${a}}} plus {{n:${b}|${b}}}`,
+      }
     })
   }
   if (activity === 'rhyme' || activity === 'rsort') {
@@ -253,7 +285,7 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
     return Array.from({ length: n }).map((_, i) => {
       const p = pairs[i % pairs.length]
       return {
-        id: p[0], prompt: 'Which picture rhymes?', visual: p[2],
+        id: p[0], prompt: 'Which picture rhymes?', clip: 'prompt-which-rhymes', visual: p[2],
         choices: shuffle([{ id: p[1], label: p[1], right: true }, { id: 'dog', label: 'dog' }, { id: 'sun', label: i % 2 ? 'sun' : 'pen' }]),
         answer: p[1],
       }
@@ -274,7 +306,7 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
     const items = [['door', 'push'], ['wagon', 'pull'], ['drawer', 'pull'], ['swing', 'push']]
     return Array.from({ length: n }).map((_, i) => {
       const it = items[i % items.length]
-      return { id: it[0], prompt: 'Push or pull?', visual: it[0], choices: [{ id: 'push', label: 'Push' }, { id: 'pull', label: 'Pull' }], answer: it[1] }
+      return { id: it[0], prompt: 'Push or pull?', clip: 'prompt-push-or-pull', visual: it[0], choices: [{ id: 'push', label: 'Push' }, { id: 'pull', label: 'Pull' }], answer: it[1] }
     })
   }
   if (activity === 'look') {
@@ -305,6 +337,11 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
     })
   }
   return Array.from({ length: n }).map((_, i) => numQ(String(i + 1), 'Tap the number', '', i + 1, 1, 10))
+}
+
+function withPrompt(q: Q, clip: string, spoken?: number): Q {
+  const speak = spoken == null ? undefined : `{{n:${spoken}|${spoken}}}`
+  return { ...q, clip, speak: speak ? `${q.prompt} ${speak}` : undefined }
 }
 
 function numQ(id: string, prompt: string, visual: string, answer: number, lo: number, hi: number): Q {

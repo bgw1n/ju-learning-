@@ -9,6 +9,7 @@ import { QuestTrail } from '../components/QuestTrail'
 import { Celebration } from '../components/Celebration'
 import { grantCard, type CardDef } from '../lib/rewards'
 import { sfx } from '../lib/sfx'
+import { say } from '../lib/speech'
 import { currentWeek } from '../lib/data'
 import { ChunkButton } from '../components/ChunkButton'
 import { MapHero } from '../components/MapHero'
@@ -37,7 +38,10 @@ export function JuliannaHome() {
   const [week, setWeek] = useState('')
   const [shelf, setShelf] = useState(false)
 
-  useEffect(() => { currentWeek().then((w) => setWeek(w.label || w.id)).catch(() => setWeek('')) }, [])
+  useEffect(() => {
+    currentWeek().then((w) => setWeek(w.label || w.id)).catch(() => setWeek(''))
+    say('Hi Julianna! Let’s play today’s quest.', { clip: 'prompt-julianna-hello' })
+  }, [])
 
   const stops = JULIANNA_STOPS.map((s, i) => {
     const done = quest.stops[i]?.done

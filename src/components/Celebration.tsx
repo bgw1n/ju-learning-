@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Mascot } from '../worlds/Mascots'
 import { ChunkButton } from './ChunkButton'
 import { CollectibleCard } from './CollectibleCard'
 import type { CardDef } from '../lib/rewards'
+import { say } from '../lib/speech'
 
 export function Celebration({
   title,
@@ -15,6 +17,9 @@ export function Celebration({
   card?: CardDef | null
   onClose: () => void
 }) {
+  useEffect(() => {
+    if (/mission done/i.test(title)) say('Mission done', { clip: 'prompt-mission-done' })
+  }, [title])
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6" data-celebration>
       <div className="spotlight absolute inset-0" />

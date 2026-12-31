@@ -26,7 +26,7 @@ export function DorianHome() {
 
   useEffect(() => {
     ensureToday().then(setDay)
-    say('Hi Dorian! Let’s play today’s map.')
+    say('Hi Dorian! Let’s play today’s map.', { clip: 'prompt-dorian-hello' })
   }, [])
 
   if (!day) return <div className="min-h-screen bg-[#1b2a4a] p-10 text-white">Loading map…</div>

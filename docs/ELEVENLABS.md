@@ -41,4 +41,4 @@ Each key is the lookup id the player asks for. Each value is the site-relative M
 ### Spoken prompts
 `prompt-dorian-hello` `prompt-julianna-hello` `prompt-find-the-word` `prompt-how-many` `prompt-how-many-more-make-ten` `prompt-how-many-full-groups` `prompt-count-by-tens` `prompt-push-or-pull` `prompt-which-rhymes` `prompt-go` `prompt-yes` `prompt-try-again` `prompt-hear-it-again` `prompt-mission-done` `prompt-lesson-start` `prompt-we-finished`
 
-Drop matching MP3s into `audio/el/` and add the same keys to the manifest. Missing keys fall through to the older clips or the browser voice.
+The Emma and Clover voice pack is installed: 128 MP3 files in `audio/el/` and `audio/el-manifest.json`. The player looks up `prompt-*`, `sent-*`, `misc-blank`, and `num-*` keys directly. Text-slug aliases such as `yes-` stay in the manifest so older lookups still resolve. Missing keys fall through to the older clips or the browser voice.
