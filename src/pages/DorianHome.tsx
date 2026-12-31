@@ -34,10 +34,10 @@ export function DorianHome() {
   const free = !!(day.freePlay || day.chest)
 
   return (
-    <div className="relative min-h-screen overflow-hidden pb-28" data-screen="dorian">
+    <div className="relative flex h-screen flex-col overflow-hidden" data-screen="dorian">
       <WorldScene world={ui.activeWorld} />
       <TopBar title="Dorian" tokens={tokens.today} />
-      <div className="relative z-10 mx-auto w-[min(1180px,calc(100%-48px))]">
+      <div className="relative z-10 mx-auto flex min-h-0 w-[min(1180px,calc(100%-32px))] flex-1 flex-col pb-[108px]">
         <MapHero
           mascot={theme.mascot}
           name={theme.mascotName}

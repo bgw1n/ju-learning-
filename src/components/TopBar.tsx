@@ -8,7 +8,7 @@ export function TopBar({ title, stars, tokens }: { title: string; stars?: boolea
   const [ui, setUi] = useState(loadUiState())
   const mute = ui.settings.mute
   return (
-    <header className="relative z-20 flex items-center justify-between gap-3 px-6 py-4">
+    <header className="relative z-20 flex items-center justify-between gap-3 px-6 py-3" data-top-bar>
       <div className="flex items-center gap-3">
         <Link to="/" onClick={() => setRole(null)} className="chunk bg-white/90 text-sm">Log out</Link>
         <h1 className="m-0 text-2xl font-bold text-white drop-shadow">{title}</h1>

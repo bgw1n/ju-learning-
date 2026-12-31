@@ -33,6 +33,24 @@ async function noOverlap(page: Page, selector: string) {
   }
 }
 
+async function aboveFold(page: Page, selector: string) {
+  const height = page.viewportSize()?.height || 900
+  const clipped = await page.locator(selector).evaluateAll((els, viewH) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect()
+      return { t: (el as HTMLElement).innerText?.slice(0, 40), top: r.top, bottom: r.bottom }
+    }).filter((b) => b.top < -1 || b.bottom > viewH + 1),
+  height)
+  if (clipped.length) throw new Error(`clipped ${selector}: ${JSON.stringify(clipped)}`)
+}
+
+async function mapClear(page: Page) {
+  const bits = '[data-top-bar], [data-map-hero], [data-stop], [data-chest], [data-bottom-dock]'
+  await noOverlap(page, bits)
+  await aboveFold(page, '[data-stop], [data-chest], [data-bottom-dock], [data-map-hero], [data-top-bar]')
+  await expect(page.locator('[data-road="scurve"]')).toBeVisible()
+}
+
 async function shot(page: Page, name: string) {
   await page.screenshot({ path: resolve(ART, name), fullPage: false })
 }
@@ -83,7 +101,8 @@ test.describe('v2 family learning', () => {
     })
     await login(page, 'dorian', '1357')
     await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
-    await shot(page, 'volcano-valley-map-v4-1440.png')
+    await shot(page, 'volcano-valley-scurve-v3-1440.png')
+    await mapClear(page)
     await page.evaluate(() => {
       const raw = JSON.parse(localStorage.getItem('ju_ui_v2_worlds') || '{}')
       raw.activeWorld = 'coral'
@@ -91,7 +110,8 @@ test.describe('v2 family learning', () => {
     })
     await page.reload()
     await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
-    await shot(page, 'coral-kingdom-map-v4-1440.png')
+    await shot(page, 'coral-kingdom-scurve-v3-1440.png')
+    await mapClear(page)
     await page.evaluate(() => {
       const raw = JSON.parse(localStorage.getItem('ju_ui_v2_worlds') || '{}')
       raw.activeWorld = 'starlight'
@@ -99,7 +119,8 @@ test.describe('v2 family learning', () => {
     })
     await page.reload()
     await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
-    await shot(page, 'starlight-citadel-map-v6-1440.png')
+    await shot(page, 'starlight-citadel-scurve-v3-1440.png')
+    await mapClear(page)
     await page.evaluate(() => {
       const raw = JSON.parse(localStorage.getItem('ju_ui_v2_worlds') || '{}')
       raw.activeWorld = 'arcade'
@@ -107,8 +128,10 @@ test.describe('v2 family learning', () => {
     })
     await page.reload()
     await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
-    await shot(page, 'turbo-pixel-arcade-map-v4-1440.png')
-    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
+    await shot(page, 'turbo-pixel-arcade-scurve-v3-1440.png')
+    await mapClear(page)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await mapClear(page)
   })
 
   test('dorian map and a kindergarten game', async ({ page }) => {
@@ -116,10 +139,10 @@ test.describe('v2 family learning', () => {
     await login(page, 'dorian', '1357')
     await expect(page.locator('[data-screen="dorian"]')).toBeVisible()
     await expect(page.locator('[data-quest-trail]')).toBeVisible()
-    await shot(page, 'whisperwood-map-v3-1440.png')
-    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
+    await shot(page, 'whisperwood-scurve-v3-1440.png')
+    await mapClear(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
+    await mapClear(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.locator('[data-stop="warmup"]').click()
     await expect(page.locator('[data-calm-question]')).toBeVisible({ timeout: 15000 })
@@ -137,10 +160,10 @@ test.describe('v2 family learning', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await login(page, 'julianna', '0518')
     await expect(page.locator('[data-screen="julianna"]')).toBeVisible()
-    await shot(page, 'julianna-quest-map-v3-1440.png')
-    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
+    await shot(page, 'julianna-quest-scurve-v3-1440.png')
+    await mapClear(page)
     await page.setViewportSize({ width: 1280, height: 800 })
-    await noOverlap(page, '[data-stop], [data-chest], [data-bottom-dock] button')
+    await mapClear(page)
     await page.goto('/#/play/multiply')
     await expect(page.locator('[data-math-mode="multiply"]')).toBeVisible()
     const fact = await page.locator('[data-fact]').getAttribute('data-fact')

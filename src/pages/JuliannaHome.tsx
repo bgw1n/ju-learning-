@@ -47,10 +47,10 @@ export function JuliannaHome() {
   const free = !!(quest.freePlay || quest.chest)
 
   return (
-    <div className="relative min-h-screen overflow-hidden pb-28" data-screen="julianna">
+    <div className="relative flex h-screen flex-col overflow-hidden" data-screen="julianna">
       <WorldScene world={ui.activeWorld} />
       <TopBar title="Julianna" stars />
-      <div className="relative z-10 mx-auto w-[min(1180px,calc(100%-48px))]">
+      <div className="relative z-10 mx-auto flex min-h-0 w-[min(1180px,calc(100%-32px))] flex-1 flex-col pb-[108px]">
         <MapHero
           mascot={theme.mascot}
           name={theme.mascotName}

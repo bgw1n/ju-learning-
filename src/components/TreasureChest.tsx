@@ -4,10 +4,12 @@ export function TreasureChest({
   world,
   state,
   onClick,
+  compact,
 }: {
   world: WorldId
   state: 'locked' | 'next' | 'done'
   onClick: () => void
+  compact?: boolean
 }) {
   const sparkle = state === 'next'
   return (
@@ -19,7 +21,7 @@ export function TreasureChest({
       className={`chest-btn ${sparkle ? 'chest-ready' : ''} ${state === 'locked' ? 'chest-locked' : ''}`}
       aria-label={state === 'done' ? 'Chest opened' : 'Treasure chest'}
     >
-      <svg width="176" height="142" viewBox="0 0 118 96" aria-hidden="true">
+      <svg width={compact ? 96 : 176} height={compact ? 78 : 142} viewBox="0 0 118 96" aria-hidden="true">
         {world === 'volcano' && <EggChest open={state === 'done'} />}
         {world === 'coral' && <BarnacleChest open={state === 'done'} />}
         {world === 'starlight' && <CrownChest open={state === 'done'} />}
