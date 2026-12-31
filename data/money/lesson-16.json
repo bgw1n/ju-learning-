@@ -1,0 +1,138 @@
+{
+ "id": 16,
+ "title": "Pretend stock market",
+ "sticker": "📊",
+ "screens": [
+  {
+   "kind": "intro",
+   "title": "Lesson 16: Pretend stock market",
+   "text": "Now we try a pretend market with well-known companies. The money is pretend. The ideas are real. Press Start when you are ready.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "💡"
+    ],
+    "alt": "A market board"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "You will see Apple, Disney, Nintendo, Nike, McDonald’s, and Costco. Buying a share means owning a tiny piece. Prices can go up or down the next day.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "Six company names"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "Watch cash, shares, and the day counter. Selling turns a share back into cash. Waiting is allowed. Panic is optional.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "Cash and shares"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "If a pretend price drops for one day, what is a patient owner allowed to do?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "If a pretend price drops for one day, what is a patient owner allowed to do?"
+   },
+   "options": [
+    {
+     "label": "Wait and watch, because one day is not the whole story.",
+     "why": "Yes. Long-term owners do not have to sell on the first dip.",
+     "best": true
+    },
+    {
+     "label": "Assume the company vanished.",
+     "why": "A one-day dip is not the same as the company vanishing."
+    },
+    {
+     "label": "Spend real family tokens to fix the pretend price.",
+     "why": "This market is pretend. Real tokens stay for real family plans."
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "text": "Next you will open the pretend market. Buy, sell, and try Next day. Then come back and talk with a grown-up.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📊"
+    ],
+    "alt": "A market board"
+   }
+  }
+ ],
+ "talk": [
+  {
+   "q": "Which company did you own a piece of, and why?"
+  },
+  {
+   "q": "What happened when you pressed Next day?"
+  },
+  {
+   "q": "How is pretend investing different from spending real tokens?"
+  }
+ ],
+ "solo": {
+  "julianna": {
+   "title": "Own a piece",
+   "intro": "Practice the market idea.",
+   "sticker": "📊",
+   "items": [
+    {
+     "type": "choose",
+     "id": "j16-1",
+     "prompt": "Buying a share means…",
+     "options": [
+      {
+       "label": "owning a tiny piece",
+       "right": true
+      },
+      {
+       "label": "winning a contest"
+      }
+     ],
+     "why": "A share is ownership.",
+     "hint": "Share means own a piece."
+    }
+   ]
+  },
+  "dorian": {
+   "title": "Pretend shares",
+   "intro": "Tap what a share is.",
+   "sticker": "📊",
+   "items": [
+    {
+     "type": "choose",
+     "id": "d16-1",
+     "prompt": "A share is…",
+     "options": [
+      {
+       "label": "a tiny piece",
+       "right": true
+      },
+      {
+       "label": "a balloon"
+      }
+     ],
+     "why": "A share is a tiny piece of a company.",
+     "hint": "Piece of a company."
+    }
+   ]
+  }
+ },
+ "market": true
+}

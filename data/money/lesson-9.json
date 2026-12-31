@@ -1,0 +1,182 @@
+{
+ "id": 9,
+ "title": "Businesses (lemonade stand)",
+ "sticker": "🍋",
+ "screens": [
+  {
+   "kind": "intro",
+   "title": "Lesson 9: Businesses",
+   "text": "A business makes or sells something people want. Let us run a pretend lemonade stand. Press Start when you are ready.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "💡"
+    ],
+    "alt": "A lemonade pitcher"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "Lena buys lemons, cups, and ice. Those are costs. She sells cups to neighbors. The money from sales is revenue.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "Lemons, cups, and ice"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "If she sells more than she spent, the leftover is profit. If costs are bigger than sales, the stand loses money.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A simple profit picture"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "Lena spent 8 dollars and sold 12 dollars of lemonade. What happened?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "Lena spent 8 dollars and sold 12 dollars of lemonade. What happened?"
+   },
+   "options": [
+    {
+     "label": "She made a profit of 4 dollars.",
+     "why": "Yes. 12 minus 8 is 4. Profit is what is left after costs.",
+     "best": true
+    },
+    {
+     "label": "She lost money because she sold cups.",
+     "why": "Selling is how a stand earns. The costs were smaller than the sales."
+    },
+    {
+     "label": "Profit is the same as the price of one cup.",
+     "why": "One cup price is not profit. Profit looks at all sales and all costs."
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "text": "A wise owner counts costs first, then picks a fair price, then sees if people will buy.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A notebook of costs"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "What should Lena do before she buys a giant bag of lemons?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "What should Lena do before she buys a giant bag of lemons?"
+   },
+   "options": [
+    {
+     "label": "Guess how many cups she can sell, then buy what she needs.",
+     "why": "Yes. Buy for the customers you expect, not for a pile that spoils.",
+     "best": true
+    },
+    {
+     "label": "Buy as much as the store has.",
+     "why": "Too many lemons can spoil. That turns into a cost with no sale."
+    },
+    {
+     "label": "Skip costs and hope.",
+     "why": "Hope is not a plan. A business needs the numbers."
+    }
+   ]
+  }
+ ],
+ "talk": [
+  {
+   "q": "What costs would our family lemonade stand have?"
+  },
+  {
+   "q": "How would we know if the stand made a profit?"
+  }
+ ],
+ "solo": {
+  "julianna": {
+   "title": "Lemonade numbers",
+   "intro": "Help Lena see profit.",
+   "sticker": "🍋",
+   "items": [
+    {
+     "type": "choose",
+     "id": "j9-1",
+     "prompt": "Sales 10, costs 6. What is profit?",
+     "options": [
+      {
+       "label": "4",
+       "right": true
+      },
+      {
+       "label": "10"
+      },
+      {
+       "label": "6"
+      }
+     ],
+     "why": "10 minus 6 is 4.",
+     "hint": "Profit is sales minus costs."
+    },
+    {
+     "type": "choose",
+     "id": "j9-2",
+     "prompt": "Which is a cost?",
+     "options": [
+      {
+       "label": "Cups and ice",
+       "right": true
+      },
+      {
+       "label": "A smile"
+      },
+      {
+       "label": "A sunny day"
+      }
+     ],
+     "why": "Cups and ice must be bought.",
+     "hint": "A cost is something you pay for."
+    }
+   ]
+  },
+  "dorian": {
+   "title": "Lemonade stand",
+   "intro": "Tap the picture that shows a cost.",
+   "sticker": "🍋",
+   "items": [
+    {
+     "type": "choose",
+     "id": "d9-1",
+     "prompt": "Which one is a cost?",
+     "options": [
+      {
+       "label": "Lemons",
+       "right": true
+      },
+      {
+       "label": "Sunshine"
+      }
+     ],
+     "why": "Lemons cost money. Sunshine does not.",
+     "hint": "A cost is something we buy."
+    }
+   ]
+  }
+ }
+}

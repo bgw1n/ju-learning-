@@ -1,0 +1,163 @@
+{
+ "id": 12,
+ "title": "Borrowing, interest and credit cards",
+ "sticker": "💳",
+ "screens": [
+  {
+   "kind": "intro",
+   "title": "Lesson 12: Borrowing",
+   "text": "Borrowing means using money now and paying it back later. Extra payback is called interest. Press Start when you are ready.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "💡"
+    ],
+    "alt": "A borrowed coin returning with a friend"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "If you borrow 10 dollars and must pay back 11, the extra 1 dollar is interest. Borrowing is not free.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "Ten coins and one extra"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "A credit card is a borrow tool. A swipe still spends real money. If the bill is not paid, interest can grow.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A card and a bill"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "You borrow 20 dollars and must pay back 23. What is the interest?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "You borrow 20 dollars and must pay back 23. What is the interest?"
+   },
+   "options": [
+    {
+     "label": "3 dollars",
+     "why": "Yes. 23 minus 20 is 3. That extra is interest.",
+     "best": true
+    },
+    {
+     "label": "23 dollars",
+     "why": "23 is the whole payback, not just the interest."
+    },
+    {
+     "label": "0 dollars, because borrowing is free",
+     "why": "This borrow is not free. There is extra to pay."
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "text": "A swipe on a card is still money leaving. The bill comes later, but the money is still owed.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A swipe leaving a wallet"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "What is the wise habit with a card bill?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "What is the wise habit with a card bill?"
+   },
+   "options": [
+    {
+     "label": "Know what you spent and pay the bill on time.",
+     "why": "Yes. A card is not extra money. It is a later bill.",
+     "best": true
+    },
+    {
+     "label": "Swipe first and never look at the bill.",
+     "why": "Ignoring the bill can make interest grow."
+    },
+    {
+     "label": "Treat the card like found treasure.",
+     "why": "Borrowed money still has to be paid back."
+    }
+   ]
+  }
+ ],
+ "talk": [
+  {
+   "q": "Why is interest the cost of borrowing?"
+  },
+  {
+   "q": "How is a card swipe like cash leaving, even if the bill comes later?"
+  }
+ ],
+ "solo": {
+  "julianna": {
+   "title": "Payback",
+   "intro": "Work out the extra.",
+   "sticker": "💳",
+   "items": [
+    {
+     "type": "choose",
+     "id": "j12-1",
+     "prompt": "Borrow 10, pay back 12. Interest is…",
+     "options": [
+      {
+       "label": "2",
+       "right": true
+      },
+      {
+       "label": "12"
+      },
+      {
+       "label": "10"
+      }
+     ],
+     "why": "12 minus 10 is 2.",
+     "hint": "Interest is the extra you pay back."
+    }
+   ]
+  },
+  "dorian": {
+   "title": "Pay it back",
+   "intro": "Tap what borrowing means.",
+   "sticker": "💳",
+   "items": [
+    {
+     "type": "choose",
+     "id": "d12-1",
+     "prompt": "If we borrow, we…",
+     "options": [
+      {
+       "label": "pay it back",
+       "right": true
+      },
+      {
+       "label": "keep it forever"
+      }
+     ],
+     "why": "Borrowed money is paid back.",
+     "hint": "Borrow means later payback."
+    }
+   ]
+  }
+ }
+}

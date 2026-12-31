@@ -1,0 +1,160 @@
+{
+ "id": 11,
+ "title": "Why prices change, and scams",
+ "sticker": "🕵️",
+ "screens": [
+  {
+   "kind": "intro",
+   "title": "Lesson 11: Prices and scams",
+   "text": "Prices change for real reasons. Some offers are tricks. Let us practice spotting both. Press Start when you are ready.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "💡"
+    ],
+    "alt": "A price tag and a magnifying glass"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "A price can change because ingredients cost more, because a storm hurt a crop, or because a store is clearing old stock.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A grocery shelf"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "A scam tries to rush you. It may say you already won, or ask for a secret code, or promise money for nothing.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A too-good promise"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "A message says, “You won a prize. Send your PIN now.” What should you do?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "A message says, “You won a prize. Send your PIN now.” What should you do?"
+   },
+   "options": [
+    {
+     "label": "Stop and ask a grown-up. Do not send a PIN.",
+     "why": "Yes. Real prizes do not need your secret PIN.",
+     "best": true
+    },
+    {
+     "label": "Send the PIN quickly before the prize is gone.",
+     "why": "Rushing is how many scams work."
+    },
+    {
+     "label": "Post the PIN so friends can see it.",
+     "why": "A PIN is private. Sharing it is not safe."
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "text": "If a deal feels confusing or too perfect, pause. Common sense is a money skill.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A pause button"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "Milk costs more this month because the farm’s feed cost more. What is the clear reason?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "Milk costs more this month because the farm’s feed cost more. What is the clear reason?"
+   },
+   "options": [
+    {
+     "label": "The cost of making milk went up.",
+     "why": "Yes. Higher costs can raise the store price.",
+     "best": true
+    },
+    {
+     "label": "The store is giving milk away.",
+     "why": "A higher price is not giving it away."
+    },
+    {
+     "label": "Prices never have reasons.",
+     "why": "Many price changes have a real cause."
+    }
+   ]
+  }
+ ],
+ "talk": [
+  {
+   "q": "What is one sign that an offer might be a scam?"
+  },
+  {
+   "q": "Who should a child ask before sending money or a PIN?"
+  }
+ ],
+ "solo": {
+  "julianna": {
+   "title": "Spot the trick",
+   "intro": "Pick the safe choice.",
+   "sticker": "🕵️",
+   "items": [
+    {
+     "type": "choose",
+     "id": "j11-1",
+     "prompt": "A stranger asks for your PIN to “unlock a prize.”",
+     "options": [
+      {
+       "label": "Ask a grown-up",
+       "right": true
+      },
+      {
+       "label": "Send the PIN"
+      }
+     ],
+     "why": "Never send a PIN for a surprise prize.",
+     "hint": "Secret numbers stay secret."
+    }
+   ]
+  },
+  "dorian": {
+   "title": "Ask a grown-up",
+   "intro": "Tap the safe choice.",
+   "sticker": "🕵️",
+   "items": [
+    {
+     "type": "choose",
+     "id": "d11-1",
+     "prompt": "Someone asks for a secret number. What do you do?",
+     "options": [
+      {
+       "label": "Ask a grown-up",
+       "right": true
+      },
+      {
+       "label": "Tell the number"
+      }
+     ],
+     "why": "Ask a grown-up. Do not share secret numbers.",
+     "hint": "Grown-ups help with secret numbers."
+    }
+   ]
+  }
+ }
+}

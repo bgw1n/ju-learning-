@@ -1,0 +1,160 @@
+{
+ "id": 13,
+ "title": "Banks and interest",
+ "sticker": "🏦",
+ "screens": [
+  {
+   "kind": "intro",
+   "title": "Lesson 13: Banks",
+   "text": "A bank can keep money safe and sometimes pay you interest for leaving it there. Press Start when you are ready.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "💡"
+    ],
+    "alt": "A bank building"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "Saving in a bank is different from hiding cash in a sock. The bank keeps a record, and some accounts add a little interest over time.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A savings jar and a bank book"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "Interest on savings is the bank paying you for letting them use the money. It grows slowly. Patience helps.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A little extra over time"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "You leave 100 dollars in savings and the bank adds 2 dollars of interest. How much is there now?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "You leave 100 dollars in savings and the bank adds 2 dollars of interest. How much is there now?"
+   },
+   "options": [
+    {
+     "label": "102 dollars",
+     "why": "Yes. 100 plus 2 is 102.",
+     "best": true
+    },
+    {
+     "label": "98 dollars",
+     "why": "Interest on savings adds money. It does not take 2 away."
+    },
+    {
+     "label": "2 dollars",
+     "why": "2 is the interest, not the whole balance."
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "text": "A bank is a tool. You still decide how much to save and when to spend.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A person choosing save or spend"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "What is a bank good for?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "What is a bank good for?"
+   },
+   "options": [
+    {
+     "label": "Keeping savings safe and recorded.",
+     "why": "Yes. A bank can hold savings and keep a record.",
+     "best": true
+    },
+    {
+     "label": "Making every toy free.",
+     "why": "A bank does not make toys free."
+    },
+    {
+     "label": "Hiding a PIN on a poster.",
+     "why": "PINs stay private."
+    }
+   ]
+  }
+ ],
+ "talk": [
+  {
+   "q": "How is bank interest different from credit card interest?"
+  },
+  {
+   "q": "Why might a family keep some money in a bank?"
+  }
+ ],
+ "solo": {
+  "julianna": {
+   "title": "Savings grow",
+   "intro": "Add the interest.",
+   "sticker": "🏦",
+   "items": [
+    {
+     "type": "choose",
+     "id": "j13-1",
+     "prompt": "50 in savings plus 1 interest is…",
+     "options": [
+      {
+       "label": "51",
+       "right": true
+      },
+      {
+       "label": "49"
+      }
+     ],
+     "why": "50 plus 1 is 51.",
+     "hint": "Savings interest adds on."
+    }
+   ]
+  },
+  "dorian": {
+   "title": "Safe savings",
+   "intro": "Tap where savings can stay safe.",
+   "sticker": "🏦",
+   "items": [
+    {
+     "type": "choose",
+     "id": "d13-1",
+     "prompt": "Where can savings stay safe?",
+     "options": [
+      {
+       "label": "A bank",
+       "right": true
+      },
+      {
+       "label": "A puddle"
+      }
+     ],
+     "why": "A bank can keep savings safe.",
+     "hint": "Banks hold money."
+    }
+   ]
+  }
+ }
+}

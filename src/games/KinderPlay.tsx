@@ -1,0 +1,328 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { loadCvc, loadLetters, loadSightWords, type CvcFile, type LettersFile, type SightWord } from '../lib/data'
+import { completeStop, finishKinderRound, GAMES, saveKinderAnswer } from '../lib/daily'
+import { say, sayClipOrText } from '../lib/speech'
+import { sfx } from '../lib/sfx'
+import { shuffle, uid } from '../lib/uid'
+import { ChunkButton } from '../components/ChunkButton'
+import { addStars } from '../lib/rewards'
+
+type Q = {
+  id: string
+  prompt: string
+  clip?: string
+  visual?: string
+  choices: { id: string; label: string; right?: boolean }[]
+  answer: string
+  build?: string
+}
+
+export function KinderPlay({ activity }: { activity: string }) {
+  const nav = useNavigate()
+  const [params] = useSearchParams()
+  const slot = params.get('slot') || ''
+  const preview = params.get('preview') === '1'
+  const [letters, setLetters] = useState<LettersFile | null>(null)
+  const [cvc, setCvc] = useState<CvcFile | null>(null)
+  const [sight, setSight] = useState<SightWord[]>([])
+  const [ready, setReady] = useState(false)
+  const [idx, setIdx] = useState(0)
+  const [right, setRight] = useState(0)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [built, setBuilt] = useState('')
+  const [done, setDone] = useState(false)
+  const [go, setGo] = useState(true)
+  const [streak, setStreak] = useState(0)
+  const [bestStreak, setBestStreak] = useState(0)
+  const session = useMemo(() => uid(), [])
+  const meta = GAMES[activity] || GAMES.sight
+
+  useEffect(() => {
+    Promise.all([loadLetters(), loadCvc(), loadSightWords()]).then(([l, c, s]) => {
+      setLetters(l); setCvc(c); setSight(s); setReady(true)
+    }).catch(() => setReady(true))
+  }, [])
+
+  const questions = useMemo(() => {
+    if (!ready) return []
+    return makeQuestions(activity, letters, cvc, sight)
+  }, [ready, activity, letters, cvc, sight])
+
+  const q = questions[idx]
+
+  useEffect(() => {
+    if (!q) return
+    setPicked(null)
+    setBuilt('')
+    setGo(true)
+    const run = async () => {
+      if (q.clip) await sayClipOrText(q.clip, q.prompt)
+      else await say(q.prompt)
+      sfx.go('dorian')
+    }
+    run()
+  }, [q])
+
+  function choose(id: string) {
+    if (!q || picked) return
+    sfx.tap('dorian')
+    setPicked(id)
+    const ok = id === q.answer
+    if (ok) {
+      setRight((n) => n + 1)
+      setStreak((n) => {
+        const next = n + 1
+        setBestStreak((b) => Math.max(b, next))
+        return next
+      })
+      say('Yes!')
+    } else {
+      setStreak(0)
+      say('Let’s try again.')
+    }
+    if (!preview) saveKinderAnswer(activity === 'warmup' ? 'sight' : activity, q.id, ok, { session })
+    setTimeout(() => {
+      if (idx + 1 >= questions.length) finish(ok ? right + 1 : right, ok ? Math.max(bestStreak, streak + 1) : bestStreak)
+      else setIdx(idx + 1)
+    }, 700)
+  }
+
+  function tapLetter(ch: string) {
+    if (!q?.build || picked) return
+    sfx.tap('dorian')
+    const next = built + ch
+    setBuilt(next)
+    sayClipOrText('sound-' + ch, ch)
+    if (next.length === q.build.length) {
+      const ok = next === q.build
+      setPicked(ok ? q.answer : 'miss')
+      if (ok) {
+        setRight((n) => n + 1)
+        setStreak((n) => {
+          const next = n + 1
+          setBestStreak((b) => Math.max(b, next))
+          return next
+        })
+        say('You built ' + q.build)
+      } else {
+        setStreak(0)
+        say('Let’s try again.')
+      }
+      if (!preview) saveKinderAnswer('build', q.build, ok, { session })
+      setTimeout(() => {
+        if (idx + 1 >= questions.length) finish(ok ? right + 1 : right, ok ? Math.max(bestStreak, streak + 1) : bestStreak)
+        else setIdx(idx + 1)
+      }, 800)
+    }
+  }
+
+  function finish(score: number, row = bestStreak) {
+    setDone(true)
+    if (!preview) {
+      finishKinderRound(activity, score, questions.length, session, row)
+      if (slot) completeStop(slot, activity, score, questions.length)
+      addStars(4)
+    }
+    sfx.combo('dorian')
+  }
+
+  if (!ready) return <div className="calm-screen p-10 text-2xl">Loading…</div>
+  if (done) {
+    return (
+      <div className="calm-screen flex min-h-screen flex-col items-center justify-center gap-4" data-round-done>
+        <h1 className="text-4xl font-bold">Round done</h1>
+        <p className="text-xl">{right} of {questions.length} on the first try</p>
+        <ChunkButton tone="green" onClick={() => nav('/dorian')}>Back to the map</ChunkButton>
+      </div>
+    )
+  }
+  if (!q) return <div className="calm-screen p-10">No questions yet.</div>
+
+  return (
+    <div className="calm-screen min-h-screen px-8 py-6" data-calm-question data-activity={activity}>
+      <div className="mx-auto flex w-[min(980px,100%)] items-center justify-between">
+        <ChunkButton tone="ghost" onClick={() => nav('/dorian')}>Home</ChunkButton>
+        <div className="text-lg font-bold">{meta.title}</div>
+        <ChunkButton tone="calm" onClick={() => q.clip ? sayClipOrText(q.clip, q.prompt) : say(q.prompt)}>Hear it again</ChunkButton>
+      </div>
+      <div className="mx-auto mt-8 w-[min(980px,100%)] rounded-[28px] bg-white p-8 shadow">
+        <p className="text-center text-3xl font-bold">{q.prompt}</p>
+        {q.visual && <div className="mt-6 text-center text-7xl" data-visual>{q.visual}</div>}
+        {go && <div className="mt-4 text-center text-2xl font-bold text-[#1f8a3c]" data-go>Go!</div>}
+        {q.build ? (
+          <div className="mt-8">
+            <div className="mb-4 flex justify-center gap-3" data-build-slots>
+              {q.build.split('').map((_, i) => <span key={i} className="flex h-16 w-16 items-center justify-center rounded-xl border-4 border-slate-300 text-3xl font-bold">{built[i] || ''}</span>)}
+            </div>
+            <div className="flex flex-wrap justify-center gap-3">
+              {shuffle(q.build.split('').concat(['s', 't', 'm']).slice(0, 4)).map((ch, i) => (
+                <button key={ch + i} className="chunk h-16 w-16 bg-[#ffe08a] text-3xl" data-letter={ch} onClick={() => tapLetter(ch)}>{ch}</button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+            {q.choices.map((c) => (
+              <button
+                key={c.id}
+                data-choice={c.id}
+                className={`chunk min-h-[92px] text-2xl ${picked === c.id ? (c.id === q.answer ? 'bg-[#3ecf6a]' : 'bg-[#f0b429]') : 'bg-[#eef3ff]'}`}
+                onClick={() => choose(c.id)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFile | null, sight: SightWord[]): Q[] {
+  const n = 10
+  if (activity === 'letters' && letters) {
+    const ids = letters.start.concat(letters.extended).slice(0, 8)
+    return Array.from({ length: n }).map((_, i) => {
+      const id = ids[i % ids.length]
+      const info = letters.letters[id]
+      const pic = info.pics[0]
+      const wrong = ids.filter((x) => x !== id).slice(0, 2).map((x) => letters.letters[x].pics[0])
+      const choices = shuffle([{ id: pic.word, label: pic.e + ' ' + pic.word, right: true }, ...wrong.map((w) => ({ id: w.word, label: w.e + ' ' + w.word }))])
+      return { id, prompt: 'Which picture starts with this sound?', clip: 'sound-' + id, visual: '👂', choices, answer: pic.word }
+    })
+  }
+  if (activity === 'build' && cvc) {
+    return cvc.words.slice(0, n).map((w) => ({
+      id: w.word, prompt: 'Let’s build ' + w.word, clip: 'word-' + w.word, visual: w.e, choices: [], answer: w.word, build: w.word,
+    }))
+  }
+  if ((activity === 'sight' || activity === 'warmup') && sight.length) {
+    return Array.from({ length: n }).map((_, i) => {
+      const w = sight[i % sight.length]
+      const wrong = sight.filter((x) => x.word !== w.word).slice(0, 3)
+      const choices = shuffle([{ id: w.word, label: w.word === 'i' ? 'I' : w.word, right: true }, ...wrong.map((x) => ({ id: x.word, label: x.word === 'i' ? 'I' : x.word }))])
+      return { id: w.word, prompt: 'Find the word', clip: 'sight-' + w.word, visual: w.pic, choices, answer: w.word }
+    })
+  }
+  if (activity === 'count' || activity === 'frames' || activity === 'groups' || activity === 'tens' || activity === 'hundred' || activity === 'more' || activity === 'graph') {
+    return Array.from({ length: n }).map((_, i) => {
+      if (activity === 'frames') {
+        const filled = 1 + (i % 8)
+        const need = 10 - filled
+        return numQ('10-' + filled, 'How many more make ten?', '●'.repeat(filled) + '○'.repeat(need), need, 0, 9)
+      }
+      if (activity === 'groups') {
+        const g = 1 + (i % 6)
+        return numQ('g-' + g, 'How many full groups?', Array.from({ length: g }).map(() => '⬤⬤⬤⬤⬤⬤⬤⬤⬤⬤').join('  '), g, 1, 8)
+      }
+      if (activity === 'tens') {
+        const total = 10 * (1 + (i % 8))
+        return numQ('tens-' + total, 'Count by tens. What number?', '🔟 '.repeat(total / 10), total, 10, 100)
+      }
+      if (activity === 'hundred') {
+        const mid = 10 + i
+        return numQ(String(mid), `${mid - 1},  __, ${mid + 1}`, '', mid, 1, 50)
+      }
+      if (activity === 'more') {
+        const a = 3 + (i % 5), b = 1 + (i % 3)
+        const left = a >= b ? a : b
+        return {
+          id: 'more-' + i, prompt: 'Which has more?', visual: '🍎'.repeat(a) + '   |   ' + '🍏'.repeat(b),
+          choices: shuffle([{ id: 'left', label: 'Left' }, { id: 'right', label: 'Right' }, { id: 'same', label: 'Same' }]),
+          answer: a === b ? 'same' : a > b ? 'left' : 'right',
+        }
+      }
+      const count = 3 + (i % 8)
+      return numQ(String(count), 'How many?', '⭐'.repeat(count), count, 1, 20)
+    })
+  }
+  if (activity === 'add' || activity === 'take') {
+    return Array.from({ length: n }).map((_, i) => {
+      const a = 2 + (i % 5), b = 1 + (i % 3)
+      if (activity === 'take') {
+        const left = Math.max(0, a - 1)
+        return numQ('t' + a + '-1', 'How many are left?', '🎈'.repeat(left), left, 0, 10)
+      }
+      return numQ(a + '-' + b, a + ' plus ' + b, '🍎'.repeat(a) + ' + ' + '🍏'.repeat(b), a + b, 0, 12)
+    })
+  }
+  if (activity === 'rhyme' || activity === 'rsort') {
+    const pairs = [['cat', 'hat', '🐶'], ['bug', 'rug', '🐱'], ['sun', 'run', '🐸'], ['map', 'cap', '🦊']]
+    return Array.from({ length: n }).map((_, i) => {
+      const p = pairs[i % pairs.length]
+      return {
+        id: p[0], prompt: 'Which picture rhymes?', visual: p[2],
+        choices: shuffle([{ id: p[1], label: p[1], right: true }, { id: 'dog', label: 'dog' }, { id: 'sun', label: i % 2 ? 'sun' : 'pen' }]),
+        answer: p[1],
+      }
+    })
+  }
+  if (activity === 'shapes' || activity === 'sort') {
+    const shapes = [['circle', '⚪'], ['square', '⬛'], ['triangle', '🔺'], ['rectangle', '▭']]
+    return Array.from({ length: n }).map((_, i) => {
+      const s = shapes[i % shapes.length]
+      return {
+        id: s[0], prompt: activity === 'sort' ? 'Which bin matches?' : 'Tap the shape', visual: s[1],
+        choices: shuffle(shapes.map((x) => ({ id: x[0], label: x[0], right: x[0] === s[0] }))),
+        answer: s[0],
+      }
+    })
+  }
+  if (activity === 'push') {
+    const items = [['door', 'push'], ['wagon', 'pull'], ['drawer', 'pull'], ['swing', 'push']]
+    return Array.from({ length: n }).map((_, i) => {
+      const it = items[i % items.length]
+      return { id: it[0], prompt: 'Push or pull?', visual: it[0], choices: [{ id: 'push', label: 'Push' }, { id: 'pull', label: 'Pull' }], answer: it[1] }
+    })
+  }
+  if (activity === 'look') {
+    return Array.from({ length: n }).map((_, i) => ({
+      id: 'look-' + i, prompt: i % 2 ? 'Tap the big one' : 'Tap the little one', visual: i % 2 ? '🐘  🐜' : '🐜  🐘',
+      choices: [{ id: 'big', label: 'Big' }, { id: 'little', label: 'Little' }],
+      answer: i % 2 ? 'big' : 'little',
+    }))
+  }
+  if (activity === 'who') {
+    return Array.from({ length: n }).map((_, i) => ({
+      id: 'who-' + i, prompt: 'The bear found a berry. Who is the story about?', visual: '🐻  🍓  🌲',
+      choices: shuffle([{ id: 'bear', label: 'Bear' }, { id: 'berry', label: 'Berry' }, { id: 'tree', label: 'Tree' }]),
+      answer: 'bear',
+    }))
+  }
+  if (activity === 'cal') {
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    const today = new Date().getDay()
+    return Array.from({ length: n }).map((_, i) => {
+      const ask = i % 2 ? 'tomorrow' : 'yesterday'
+      const ans = days[(today + (ask === 'tomorrow' ? 1 : 6)) % 7]
+      return {
+        id: ask + i, prompt: 'What day is ' + ask + '?', visual: '📅',
+        choices: shuffle(days.slice(0, 4).concat(ans).filter((v, idx, a) => a.indexOf(v) === idx).slice(0, 4).map((d) => ({ id: d, label: d }))),
+        answer: ans,
+      }
+    })
+  }
+  return Array.from({ length: n }).map((_, i) => numQ(String(i + 1), 'Tap the number', '', i + 1, 1, 10))
+}
+
+function numQ(id: string, prompt: string, visual: string, answer: number, lo: number, hi: number): Q {
+  const opts = new Set<number>([answer])
+  let delta = 1
+  while (opts.size < 3 && delta <= Math.max(hi - lo, 3) + 4) {
+    if (answer - delta >= lo) opts.add(answer - delta)
+    if (opts.size < 3 && answer + delta <= hi) opts.add(answer + delta)
+    delta++
+  }
+  let extra = lo
+  while (opts.size < 3) {
+    opts.add(extra)
+    extra++
+  }
+  return {
+    id, prompt, visual,
+    choices: shuffle([...opts].map((n) => ({ id: String(n), label: String(n), right: n === answer }))),
+    answer: String(answer),
+  }
+}

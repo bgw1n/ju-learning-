@@ -1,0 +1,160 @@
+{
+ "id": 14,
+ "title": "Inflation",
+ "sticker": "📈",
+ "screens": [
+  {
+   "kind": "intro",
+   "title": "Lesson 14: Inflation",
+   "text": "Inflation means many prices rise over time, so the same money buys a little less. Press Start when you are ready.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "💡"
+    ],
+    "alt": "A price tag climbing"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "If a loaf of bread cost 2 dollars and later costs 3, that is one price rising. When many prices rise, people call it inflation.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "Two price tags"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "Inflation is why waiting forever to spend, or hiding cash with no plan, can quietly shrink what money can buy.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A shrinking shopping bag"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "The same snack costs more this year than last year. What is a clear way to say that?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "The same snack costs more this year than last year. What is a clear way to say that?"
+   },
+   "options": [
+    {
+     "label": "The price went up, so the same money buys less of it.",
+     "why": "Yes. That is the everyday feel of inflation.",
+     "best": true
+    },
+    {
+     "label": "Money grew stronger for that snack.",
+     "why": "If the price rose, each dollar buys less of that snack."
+    },
+    {
+     "label": "Prices never change.",
+     "why": "This snack’s price did change."
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "text": "Families plan with today’s prices and remember that later prices may be different.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A family list"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "What is a wise response to rising prices?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "What is a wise response to rising prices?"
+   },
+   "options": [
+    {
+     "label": "Compare prices, buy what we need, and keep a savings plan.",
+     "why": "Yes. Common sense still works when prices move.",
+     "best": true
+    },
+    {
+     "label": "Spend everything today with no plan.",
+     "why": "A plan still matters when prices rise."
+    },
+    {
+     "label": "Ignore prices completely.",
+     "why": "Prices tell us what a swipe will cost."
+    }
+   ]
+  }
+ ],
+ "talk": [
+  {
+   "q": "Have we noticed a grocery price change?"
+  },
+  {
+   "q": "How can saving still help when prices rise?"
+  }
+ ],
+ "solo": {
+  "julianna": {
+   "title": "Then and now",
+   "intro": "Compare two prices.",
+   "sticker": "📈",
+   "items": [
+    {
+     "type": "choose",
+     "id": "j14-1",
+     "prompt": "A book was 5 and is now 6. The price…",
+     "options": [
+      {
+       "label": "went up",
+       "right": true
+      },
+      {
+       "label": "went down"
+      }
+     ],
+     "why": "6 is more than 5.",
+     "hint": "Look at which number is bigger."
+    }
+   ]
+  },
+  "dorian": {
+   "title": "Price up",
+   "intro": "Tap what happened.",
+   "sticker": "📈",
+   "items": [
+    {
+     "type": "choose",
+     "id": "d14-1",
+     "prompt": "A snack costs more now. The price…",
+     "options": [
+      {
+       "label": "went up",
+       "right": true
+      },
+      {
+       "label": "went down"
+      }
+     ],
+     "why": "More means the price went up.",
+     "hint": "Up means more."
+    }
+   ]
+  }
+ }
+}

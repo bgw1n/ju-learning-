@@ -1,0 +1,160 @@
+{
+ "id": 15,
+ "title": "Investing: owning a piece of a business",
+ "sticker": "🏢",
+ "screens": [
+  {
+   "kind": "intro",
+   "title": "Lesson 15: Investing",
+   "text": "Investing means using money to own a piece of a business, hoping it grows over a long time. Press Start when you are ready.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "💡"
+    ],
+    "alt": "A small slice of a company"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "If you buy a share, you own a tiny piece of that company. You are not buying a toy. You are becoming a part owner.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "One share as a tiny slice"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "Owners can gain if the business does well. They can also lose if it does poorly. Investing is not a promise.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A path that can rise or dip"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "What does buying a share mean?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "What does buying a share mean?"
+   },
+   "options": [
+    {
+     "label": "You own a tiny piece of that business.",
+     "why": "Yes. A share is ownership, not a prize ticket.",
+     "best": true
+    },
+    {
+     "label": "The company must pay you tomorrow.",
+     "why": "Ownership is not a next-day paycheck."
+    },
+    {
+     "label": "You work every shift at the store.",
+     "why": "A share is ownership. It is not the same as a job."
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "text": "Long-term patience matters. Checking every hour can make the ups and downs feel bigger than they are.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A calendar, not a stopwatch"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "Which idea matches investing?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "Which idea matches investing?"
+   },
+   "options": [
+    {
+     "label": "Own a piece, wait, and accept that prices move.",
+     "why": "Yes. Investing is ownership plus time, with ups and downs.",
+     "best": true
+    },
+    {
+     "label": "A sure way to double money by Friday.",
+     "why": "Investing is not a sure Friday double."
+    },
+    {
+     "label": "The same as hiding cash in a drawer.",
+     "why": "Owning a business piece is different from hiding cash."
+    }
+   ]
+  }
+ ],
+ "talk": [
+  {
+   "q": "What does it mean to own a piece of a company we know?"
+  },
+  {
+   "q": "Why is patience part of investing?"
+  }
+ ],
+ "solo": {
+  "julianna": {
+   "title": "Part owner",
+   "intro": "Pick what a share is.",
+   "sticker": "🏢",
+   "items": [
+    {
+     "type": "choose",
+     "id": "j15-1",
+     "prompt": "A share means…",
+     "options": [
+      {
+       "label": "owning a tiny piece",
+       "right": true
+      },
+      {
+       "label": "a free toy"
+      }
+     ],
+     "why": "A share is ownership.",
+     "hint": "Share means a piece."
+    }
+   ]
+  },
+  "dorian": {
+   "title": "A tiny piece",
+   "intro": "Tap what owning a share means.",
+   "sticker": "🏢",
+   "items": [
+    {
+     "type": "choose",
+     "id": "d15-1",
+     "prompt": "A share is…",
+     "options": [
+      {
+       "label": "a tiny piece of a company",
+       "right": true
+      },
+      {
+       "label": "a snack"
+      }
+     ],
+     "why": "A share is a tiny piece of a company.",
+     "hint": "Share means a piece."
+    }
+   ]
+  }
+ }
+}

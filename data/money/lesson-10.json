@@ -1,0 +1,160 @@
+{
+ "id": 10,
+ "title": "Supply and demand",
+ "sticker": "🃏",
+ "screens": [
+  {
+   "kind": "intro",
+   "title": "Lesson 10: Supply and demand",
+   "text": "Prices often move when many people want a thing, or when there are only a few left. Press Start when you are ready.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "💡"
+    ],
+    "alt": "Cards on a table"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "If many kids want the same trading card and only a few cards exist, sellers can ask a higher price. That is demand pushing up.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "Many hands reaching for one card"
+   }
+  },
+  {
+   "kind": "story",
+   "text": "If a store has a huge pile of the same card, the price often falls. That is supply pushing down.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "A big pile of cards"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "A popular card is hard to find. What often happens to the price?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "A popular card is hard to find. What often happens to the price?"
+   },
+   "options": [
+    {
+     "label": "The price often goes up.",
+     "why": "Yes. High demand and low supply often raise the price.",
+     "best": true
+    },
+    {
+     "label": "The price always falls to zero.",
+     "why": "A hard-to-find card rarely becomes free."
+    },
+    {
+     "label": "The price never changes.",
+     "why": "Prices can change when wanting and supply change."
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "text": "This is about real choices, not tricks. A fair trade still needs both people to agree.",
+   "art": {
+    "kind": "row",
+    "items": [
+     "📘"
+    ],
+    "alt": "Two people trading"
+   }
+  },
+  {
+   "kind": "ask",
+   "prompt": "The store gets a huge shipment of last year’s cards. What is a common sense guess?",
+   "art": {
+    "kind": "row",
+    "items": [
+     "🤔"
+    ],
+    "alt": "The store gets a huge shipment of last year’s cards. What is a common sense guess?"
+   },
+   "options": [
+    {
+     "label": "The price may drop because there are lots of them.",
+     "why": "Yes. More supply often lowers the price.",
+     "best": true
+    },
+    {
+     "label": "The price must double.",
+     "why": "A huge pile usually does not make a card rarer."
+    },
+    {
+     "label": "Nobody can ever buy one.",
+     "why": "More cards usually make buying easier, not harder."
+    }
+   ]
+  }
+ ],
+ "talk": [
+  {
+   "q": "Have we seen a toy or card get more expensive when everyone wanted it?"
+  },
+  {
+   "q": "When is waiting smarter than paying a spike price?"
+  }
+ ],
+ "solo": {
+  "julianna": {
+   "title": "Wanted or plentiful",
+   "intro": "Think about supply and demand.",
+   "sticker": "🃏",
+   "items": [
+    {
+     "type": "choose",
+     "id": "j10-1",
+     "prompt": "Lots of people want one rare card. Price often…",
+     "options": [
+      {
+       "label": "goes up",
+       "right": true
+      },
+      {
+       "label": "goes to zero"
+      }
+     ],
+     "why": "High demand and low supply often raise price.",
+     "hint": "Rare plus wanted often costs more."
+    }
+   ]
+  },
+  "dorian": {
+   "title": "Many or few",
+   "intro": "Tap what happens when many kids want one card.",
+   "sticker": "🃏",
+   "items": [
+    {
+     "type": "choose",
+     "id": "d10-1",
+     "prompt": "Many kids want one card. The price often…",
+     "options": [
+      {
+       "label": "goes up",
+       "right": true
+      },
+      {
+       "label": "goes away"
+      }
+     ],
+     "why": "When many want it, the price often goes up.",
+     "hint": "Wanted things can cost more."
+    }
+   ]
+  }
+ }
+}
