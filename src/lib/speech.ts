@@ -1,6 +1,7 @@
 import { asset } from './uid'
 import { playRecording } from './recordings'
-import { storage } from './storage'
+import { currentRole, storage } from './storage'
+import { loadUiState } from './rewards'
 
 type ElManifest = Record<string, string>
 type ClipManifest = { clips?: Record<string, { file: string }> }
@@ -11,6 +12,9 @@ let round2Manifest: ClipManifest | null = null
 let speaking = false
 let speakGen = 0
 let currentAudio: HTMLAudioElement | null = null
+let lastClip = ''
+let lastFallback = ''
+let lastSource: 'clip' | 'browser' | 'mute' | '' = ''
 
 const MARK = /\{\{([swgtnm]):([a-z0-9-]+)\|([^}]*)\}\}/g
 
@@ -28,6 +32,7 @@ const PROMPT_BY_TEXT: Record<string, string> = {
   yes: 'prompt-yes',
   'lets try again': 'prompt-try-again',
   'hear it again': 'prompt-hear-it-again',
+  'hear the word': 'prompt-hear-it-again',
   'mission done': 'prompt-mission-done',
   'lesson start': 'prompt-lesson-start',
   'we finished': 'prompt-we-finished',
@@ -47,6 +52,15 @@ export async function loadManifests() {
   if (!elManifest) elManifest = (await loadJson<ElManifest>('audio/el-manifest.json')) || {}
   if (!kinderManifest) kinderManifest = (await loadJson<ClipManifest>('audio/kinder/manifest.json')) || { clips: {} }
   if (!round2Manifest) round2Manifest = (await loadJson<ClipManifest>('audio/round2/manifest.json')) || { clips: {} }
+}
+
+function voiceMuted() {
+  const s = loadUiState().settings
+  if (s.mute) return true
+  const role = currentRole()
+  if (role === 'julianna' && s.muteJulianna) return true
+  if (role === 'dorian' && s.muteDorian) return true
+  return false
 }
 
 function rankVoice(v: SpeechSynthesisVoice) {
@@ -71,7 +85,9 @@ function pickVoice(): SpeechSynthesisVoice | null {
 
 function speakBrowser(text: string, rate = 0.9): Promise<void> {
   return new Promise((resolve) => {
-    if (!window.speechSynthesis || !text.trim()) { resolve(); return }
+    if (voiceMuted() || !window.speechSynthesis || !text.trim()) { resolve(); return }
+    lastSource = 'browser'
+    lastFallback = text
     let done = false
     const finish = () => { if (!done) { done = true; resolve() } }
     const u = new SpeechSynthesisUtterance(text)
@@ -97,6 +113,7 @@ function stopCurrentAudio() {
 function playUrl(url: string, rate = 1, gen = speakGen): Promise<boolean> {
   return new Promise((resolve) => {
     if (gen !== speakGen) { resolve(false); return }
+    if (voiceMuted()) { resolve(true); return }
     stopCurrentAudio()
     const audio = new Audio(url)
     currentAudio = audio
@@ -111,7 +128,7 @@ function playUrl(url: string, rate = 1, gen = speakGen): Promise<boolean> {
   })
 }
 
-function slugText(text: string) {
+export function slugText(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
 
@@ -127,34 +144,100 @@ function numberKey(text: string) {
     const n = Number(norm)
     if (n >= 0 && n <= 30) return 'num-' + n
   }
-  return ''
+  const words: Record<string, string> = {
+    zero: 'num-0', one: 'num-1', two: 'num-2', three: 'num-3', four: 'num-4', five: 'num-5',
+    six: 'num-6', seven: 'num-7', eight: 'num-8', nine: 'num-9', ten: 'num-10',
+    eleven: 'num-11', twelve: 'num-12', thirteen: 'num-13', fourteen: 'num-14', fifteen: 'num-15',
+    sixteen: 'num-16', seventeen: 'num-17', eighteen: 'num-18', nineteen: 'num-19', twenty: 'num-20',
+    thirty: 'num-30',
+  }
+  return words[norm] || ''
+}
+
+function candidateIds(id: string): string[] {
+  const raw = String(id || '').trim()
+  const slug = slugText(raw)
+  const out: string[] = []
+  const add = (v: string) => { if (v && !out.includes(v)) out.push(v) }
+  add(raw)
+  add(raw.toLowerCase())
+  add(slug)
+  if (slug) add(slug + '-')
+  add(raw.replace(/-+$/g, ''))
+  if (slug) {
+    add('word-' + slug)
+    add('sight-' + slug)
+    add('sent-' + slug)
+    add('prompt-' + slug)
+    add('sound-' + slug)
+    add('num-' + slug)
+    add('misc-' + slug)
+  }
+  const prompt = promptKeyForText(raw)
+  if (prompt) add(prompt)
+  const num = numberKey(raw)
+  if (num) add(num)
+  if (raw.startsWith('word-') || raw.startsWith('sight-') || raw.startsWith('sent-') || raw.startsWith('prompt-') || raw.startsWith('sound-') || raw.startsWith('num-') || raw.startsWith('misc-')) {
+    add(raw)
+  }
+  return out
 }
 
 function elPath(id: string) {
   if (!elManifest) return ''
-  if (elManifest[id]) return elManifest[id]
-  const slug = slugText(id)
-  if (slug && elManifest[slug]) return elManifest[slug]
-  if (slug && elManifest[slug + '-']) return elManifest[slug + '-']
-  const prompt = promptKeyForText(id)
-  if (prompt && elManifest[prompt]) return elManifest[prompt]
-  const num = numberKey(id)
-  if (num && elManifest[num]) return elManifest[num]
+  for (const key of candidateIds(id)) {
+    if (elManifest[key]) return elManifest[key]
+  }
+  return ''
+}
+
+function kinderPath(id: string) {
+  const clips = kinderManifest?.clips || {}
+  for (const key of candidateIds(id)) {
+    if (clips[key]) return 'audio/kinder/' + clips[key].file
+  }
+  return ''
+}
+
+function round2Path(id: string) {
+  const clips = round2Manifest?.clips || {}
+  for (const key of candidateIds(id)) {
+    if (clips[key]) return 'audio/round2/' + clips[key].file
+  }
   return ''
 }
 
 async function playClipId(id: string, rate = 1, gen = speakGen): Promise<boolean> {
   if (gen !== speakGen) return false
-  if (await playRecording(id, rate < 0.8 ? 0.75 : rate)) return gen === speakGen
+  if (voiceMuted()) { lastSource = 'mute'; return true }
+  for (const key of candidateIds(id)) {
+    if (await playRecording(key, rate < 0.8 ? 0.75 : rate)) {
+      lastClip = key
+      lastSource = 'clip'
+      return gen === speakGen
+    }
+  }
   if (gen !== speakGen) return false
   await loadManifests()
   if (gen !== speakGen) return false
   const el = elPath(id)
-  if (el && await playUrl(asset(el), rate, gen)) return true
-  const k = kinderManifest?.clips?.[id]
-  if (k && await playUrl(asset('audio/kinder/' + k.file), rate, gen)) return true
-  const r = round2Manifest?.clips?.[id]
-  if (r && await playUrl(asset('audio/round2/' + r.file), rate, gen)) return true
+  if (el && await playUrl(asset(el), rate, gen)) {
+    lastClip = id
+    lastSource = 'clip'
+    return true
+  }
+  const k = kinderPath(id)
+  if (k && await playUrl(asset(k), rate, gen)) {
+    lastClip = id
+    lastSource = 'clip'
+    return true
+  }
+  const r = round2Path(id)
+  if (r && await playUrl(asset(r), rate, gen)) {
+    lastClip = id
+    lastSource = 'clip'
+    return true
+  }
   return false
 }
 
@@ -171,6 +254,9 @@ function clipForMarker(kind: string, id: string) {
 function beginSpeak() {
   speakGen += 1
   speaking = true
+  lastClip = ''
+  lastFallback = ''
+  lastSource = ''
   stopCurrentAudio()
   try { speechSynthesis.cancel() } catch { /* ignore */ }
   return speakGen
@@ -209,6 +295,7 @@ async function sayMarkers(text: string, rate: number, gen: number) {
 export async function say(text: string, opts?: { rate?: number; clip?: string }): Promise<void> {
   const gen = beginSpeak()
   const rate = opts?.rate || 1
+  if (voiceMuted()) { lastSource = 'mute'; endSpeak(gen); return }
   if (opts?.clip && await playClipId(opts.clip, rate, gen)) { endSpeak(gen); return }
   if (gen !== speakGen) return
   if (new RegExp(MARK.source).test(text)) {
@@ -222,14 +309,37 @@ export async function say(text: string, opts?: { rate?: number; clip?: string })
 
 async function sayPlain(text: string, rate: number, gen: number) {
   if (gen !== speakGen) return
+  if (voiceMuted()) { lastSource = 'mute'; return }
   const prompt = promptKeyForText(text)
   if (prompt && await playClipId(prompt, rate, gen)) return
   const num = numberKey(text)
   if (num && await playClipId(num, rate, gen)) return
-  const clipGuess = text.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-  if (clipGuess && await playClipId(clipGuess, rate, gen)) return
-  const trimmed = slugText(text)
-  if (trimmed && trimmed !== clipGuess && await playClipId(trimmed, rate, gen)) return
+  const slug = slugText(text)
+  if (slug && await playClipId(slug, rate, gen)) return
+  if (slug && await playClipId('word-' + slug, rate, gen)) return
+  if (slug && await playClipId('sight-' + slug, rate, gen)) return
+  if (slug && await playClipId('sent-' + slug, rate, gen)) return
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  if (words.length > 1) {
+    await loadManifests()
+    const pieces = words.map((word) => word.replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, '')).filter(Boolean)
+    const clipFor = (piece: string) => {
+      const pieceSlug = slugText(piece)
+      return !!(elPath(piece) || elPath('word-' + pieceSlug) || elPath('sight-' + pieceSlug) || (numberKey(piece) && elPath(numberKey(piece))) || kinderPath(piece) || round2Path(piece))
+    }
+    if (pieces.some(clipFor)) {
+      for (const piece of pieces) {
+        if (gen !== speakGen) return
+        const pieceSlug = slugText(piece)
+        const played = (pieceSlug && await playClipId(pieceSlug, rate, gen))
+          || (pieceSlug && await playClipId('word-' + pieceSlug, rate, gen))
+          || (pieceSlug && await playClipId('sight-' + pieceSlug, rate, gen))
+          || (!!numberKey(piece) && await playClipId(numberKey(piece), rate, gen))
+        if (!played) await speakBrowser(piece, rate)
+      }
+      return
+    }
+  }
   if (gen !== speakGen) return
   await speakBrowser(text, rate)
 }
@@ -238,8 +348,37 @@ export function isSpeaking() { return speaking }
 
 export async function sayClipOrText(clip: string, fallback: string, rate = 1) {
   const gen = beginSpeak()
+  if (voiceMuted()) { lastSource = 'mute'; endSpeak(gen); return }
   if (await playClipId(clip, rate, gen)) { endSpeak(gen); return }
   if (gen !== speakGen) return
   await sayPlain(fallback, rate, gen)
   endSpeak(gen)
+}
+
+export async function sayWord(word: string, rate = 1) {
+  const slug = slugText(word)
+  await say(word, { clip: slug ? 'word-' + slug : undefined, rate })
+}
+
+export async function dictate(word: string, sentence?: string) {
+  const gen = beginSpeak()
+  if (voiceMuted()) { lastSource = 'mute'; endSpeak(gen); return }
+  const slug = slugText(word)
+  if (!(slug && await playClipId('word-' + slug, 1, gen))) await sayPlain(word, 1, gen)
+  if (gen !== speakGen) return
+  if (sentence) {
+    await new Promise((r) => setTimeout(r, 400))
+    if (gen !== speakGen) return
+    const sentSlug = slugText(sentence)
+    if (!(sentSlug && await playClipId('sent-' + sentSlug, 1, gen))) await sayPlain(sentence, 1, gen)
+    if (gen !== speakGen) return
+    await new Promise((r) => setTimeout(r, 400))
+    if (gen !== speakGen) return
+    if (!(slug && await playClipId('word-' + slug, 1, gen))) await sayPlain(word, 1, gen)
+  }
+  endSpeak(gen)
+}
+
+export function speechDebug() {
+  return { lastClip, lastFallback, lastSource, speaking }
 }

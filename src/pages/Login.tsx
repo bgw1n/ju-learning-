@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PINS, PROFILES, type Role } from '../config'
 import { setRole } from '../lib/storage'
+import { HOME } from '../lib/nav'
 import { sfx } from '../lib/sfx'
 import { WorldScene } from '../worlds/WorldScene'
 import { Mascot } from '../worlds/Mascots'
@@ -9,13 +10,6 @@ import { ProfileEmblem } from '../components/ProfileEmblem'
 import { ChunkButton } from '../components/ChunkButton'
 import { loadUiState } from '../lib/rewards'
 import { worldById } from '../worlds/worlds'
-
-const HOME: Record<Role, string> = {
-  julianna: '/julianna',
-  dorian: '/dorian',
-  family: '/family',
-  parent: '/parent',
-}
 
 export function Login() {
   const nav = useNavigate()

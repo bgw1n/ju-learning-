@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { addSubFacts, multiplyFacts, pickFact, type Fact } from '../lib/multiply'
 import { storage } from '../lib/storage'
@@ -17,6 +17,11 @@ export function MathPlay({ mode, slot }: { mode: 'flash' | 'multiply'; slot?: st
   const [left, setLeft] = useState(60)
   const [misses, setMisses] = useState<Record<string, number>>({})
   const [done, setDone] = useState(false)
+  const scoreRef = useRef(0)
+  const missesRef = useRef<Record<string, number>>({})
+  const typedRef = useRef('')
+  const factRef = useRef(fact)
+  factRef.current = fact
 
   useEffect(() => {
     if (done) return
@@ -27,28 +32,51 @@ export function MathPlay({ mode, slot }: { mode: 'flash' | 'multiply'; slot?: st
   useEffect(() => {
     if (left <= 0 && !done) {
       setDone(true)
-      storage.addMathRound({ id: uid(), ts: new Date().toISOString(), score, misses, mode: mode === 'multiply' ? 'multiply' : 'flash' })
+      const finalScore = scoreRef.current
+      const finalMisses = missesRef.current
+      storage.addMathRound({ id: uid(), ts: new Date().toISOString(), score: finalScore, misses: finalMisses, mode: mode === 'multiply' ? 'multiply' : 'flash' })
       addStars(6)
-      if (slot) finishJuliannaStop(slot, score, score + Object.values(misses).reduce((a, b) => a + b, 0))
+      if (slot) finishJuliannaStop(slot, finalScore, finalScore + Object.values(finalMisses).reduce((a, b) => a + b, 0))
     }
-  }, [left, done])
+  }, [left, done, mode, slot])
 
   function press(k: string) {
     if (done) return
     sfx.tap('julianna')
-    if (k === 'back') { setTyped(typed.slice(0, -1)); return }
-    const next = typed + k
+    if (k === 'back') {
+      typedRef.current = typedRef.current.slice(0, -1)
+      setTyped(typedRef.current)
+      return
+    }
+    const next = typedRef.current + k
+    typedRef.current = next
     setTyped(next)
-    if (Number(next) === fact.answer) {
-      setScore(score + 1)
-      setFact(pickFact(pool, fact.key))
+    const current = factRef.current
+    if (Number(next) === current.answer) {
+      scoreRef.current += 1
+      setScore(scoreRef.current)
+      const nxt = pickFact(pool, current.key)
+      factRef.current = nxt
+      setFact(nxt)
+      typedRef.current = ''
       setTyped('')
       sfx.combo('julianna')
-    } else if (next.length >= String(fact.answer).length) {
-      setMisses({ ...misses, [fact.key]: (misses[fact.key] || 0) + 1 })
+    } else if (next.length >= String(current.answer).length) {
+      missesRef.current = { ...missesRef.current, [current.key]: (missesRef.current[current.key] || 0) + 1 }
+      setMisses(missesRef.current)
+      typedRef.current = ''
       setTyped('')
     }
   }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key >= '0' && e.key <= '9') { e.preventDefault(); press(e.key) }
+      else if (e.key === 'Backspace') { e.preventDefault(); press('back') }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   if (done) {
     return (
@@ -63,7 +91,7 @@ export function MathPlay({ mode, slot }: { mode: 'flash' | 'multiply'; slot?: st
   return (
     <div className="calm-screen min-h-screen px-8 py-6" data-calm-question data-math-mode={mode}>
       <div className="mx-auto flex w-[min(720px,100%)] items-center justify-between">
-        <ChunkButton tone="ghost" onClick={() => nav('/julianna')}>Home</ChunkButton>
+        <ChunkButton tone="ghost" data-home onClick={() => nav('/julianna')}>Home</ChunkButton>
         <div className="text-xl font-bold" data-flash-score>{score}</div>
         <div className="text-xl font-bold" data-flash-time>{left}s</div>
       </div>

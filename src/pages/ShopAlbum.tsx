@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CARDS, SHOP_ITEMS, WORLD_COST, loadUiState, saveUiState, unlockWorld, type CardDef, type WorldId } from '../lib/rewards'
 import { Celebration } from '../components/Celebration'
@@ -7,6 +7,11 @@ import { WorldScene } from '../worlds/WorldScene'
 import { Mascot } from '../worlds/Mascots'
 import { ChunkButton } from '../components/ChunkButton'
 import { CollectibleCard } from '../components/CollectibleCard'
+import { homePath } from '../lib/nav'
+
+function HomeLink() {
+  return <Link to={homePath()} className="chunk bg-white" data-home>Home</Link>
+}
 
 export function ShopPage() {
   const [ui, setUi] = useState(loadUiState())
@@ -14,29 +19,37 @@ export function ShopPage() {
     <div className="relative min-h-screen" data-screen="shop">
       <WorldScene world={ui.activeWorld} />
       <div className="relative z-10 mx-auto w-[min(1100px,calc(100%-48px))] py-8">
-        <Link to="/" className="chunk bg-white">Home</Link>
+        <HomeLink />
         <h1 className="mt-4 text-4xl font-bold text-white">Avatar & World Shop</h1>
         <p className="text-white">Stars: {ui.stars}. Cards are never sold here.</p>
         <div className="mt-6 grid grid-cols-4 gap-3">
-          {SHOP_ITEMS.map((item) => (
-            <button key={item.id} className="chunk bg-white text-left" data-shop-item={item.id} onClick={() => {
-              const s = loadUiState()
-              if (s.avatar.owned.includes(item.id)) {
-                if (item.kind === 'character') s.avatar.character = item.id
-                if (item.kind === 'outfit') s.avatar.outfit = item.id
-                if (item.kind === 'hat') s.avatar.hat = item.id
-                if (item.kind === 'pet') s.avatar.pet = item.id
-              } else if (s.stars >= item.cost) {
-                s.stars -= item.cost
-                s.avatar.owned.push(item.id)
-              }
-              saveUiState(s)
-              setUi(loadUiState())
-            }}>
-              <div className="font-bold">{item.name}</div>
-              <div>{ui.avatar.owned.includes(item.id) ? 'Owned' : item.cost + ' stars'}</div>
-            </button>
-          ))}
+          {SHOP_ITEMS.map((item) => {
+            const owned = ui.avatar.owned.includes(item.id)
+            const equipped = ui.avatar.character === item.id || ui.avatar.outfit === item.id || ui.avatar.hat === item.id || ui.avatar.pet === item.id
+            return (
+              <button key={item.id} className="chunk bg-white text-left" data-shop-item={item.id} data-owned={owned ? '1' : '0'} data-equipped={equipped ? '1' : '0'} onClick={() => {
+                const s = loadUiState()
+                if (s.avatar.owned.includes(item.id)) {
+                  if (item.kind === 'character') s.avatar.character = item.id
+                  if (item.kind === 'outfit') s.avatar.outfit = item.id
+                  if (item.kind === 'hat') s.avatar.hat = item.id
+                  if (item.kind === 'pet') s.avatar.pet = item.id
+                } else if (s.stars >= item.cost) {
+                  s.stars -= item.cost
+                  s.avatar.owned.push(item.id)
+                  if (item.kind === 'character') s.avatar.character = item.id
+                  if (item.kind === 'outfit') s.avatar.outfit = item.id
+                  if (item.kind === 'hat') s.avatar.hat = item.id
+                  if (item.kind === 'pet') s.avatar.pet = item.id
+                }
+                saveUiState(s)
+                setUi(loadUiState())
+              }}>
+                <div className="font-bold">{item.name}</div>
+                <div>{equipped ? 'Wearing' : owned ? 'Owned · tap to wear' : item.cost + ' stars'}</div>
+              </button>
+            )
+          })}
         </div>
       </div>
     </div>
@@ -46,15 +59,23 @@ export function ShopPage() {
 export function AlbumPage() {
   const ui = loadUiState()
   const [reveal, setReveal] = useState<CardDef | null>(null)
+  const [world, setWorld] = useState<WorldId | 'all'>('all')
+  const cards = useMemo(() => world === 'all' ? CARDS : CARDS.filter((c) => c.world === world), [world])
   return (
     <div className="relative min-h-screen" data-screen="album">
       <WorldScene world={ui.activeWorld} />
       <div className="relative z-10 mx-auto w-[min(1100px,calc(100%-48px))] py-8">
-        <Link to="/" className="chunk bg-white">Home</Link>
+        <HomeLink />
         <h1 className="mt-4 text-4xl font-bold text-white">Collectible Card Album</h1>
         <p className="text-white">Cards come from daily maps, treasure chests, and streaks.</p>
+        <div className="mt-4 flex flex-wrap gap-2" data-album-filters>
+          <ChunkButton tone={world === 'all' ? 'gold' : 'ghost'} onClick={() => setWorld('all')}>All</ChunkButton>
+          {WORLDS.map((w) => (
+            <ChunkButton key={w.id} tone={world === w.id ? 'gold' : 'ghost'} data-album-world={w.id} onClick={() => setWorld(w.id)}>{w.name}</ChunkButton>
+          ))}
+        </div>
         <div className="mt-6 grid grid-cols-5 gap-4">
-          {CARDS.map((c) => (
+          {cards.map((c) => (
             <CollectibleCard key={c.id} card={c} owned={ui.cards.includes(c.id)} onClick={() => ui.cards.includes(c.id) && setReveal(c)} />
           ))}
         </div>
@@ -69,7 +90,10 @@ export function WorldsPage() {
   return (
     <div className="min-h-screen bg-[#102033] px-8 py-8" data-screen="worlds">
       <div className="mx-auto w-[min(1180px,100%)]">
-        <Link to="/" className="chunk bg-white">Home</Link>
+        <div className="flex items-center justify-between">
+          <HomeLink />
+          <span className="rounded-full bg-black/30 px-3 py-1 font-bold text-[#ffe08a]" data-stars={ui.stars}>★ {ui.stars}</span>
+        </div>
         <h1 className="mt-4 text-4xl font-bold text-white">Five Storybook Worlds</h1>
         <div className="mt-6 grid grid-cols-1 gap-6">
           {WORLDS.map((w) => (
@@ -98,10 +122,21 @@ export function WorldsPage() {
 export function MilestonesPage() {
   const ui = loadUiState()
   return (
-    <div className="min-h-screen bg-[#102033] p-8 text-white" data-screen="milestones">
-      <Link to="/" className="chunk bg-white text-[#1d2433]">Home</Link>
-      <h1>Family Trophy Shelf</h1>
-      <ul>{ui.milestones.map((m) => <li key={m.id}>{m.who}: {m.title}</li>)}</ul>
+    <div className="relative min-h-screen" data-screen="milestones">
+      <WorldScene world={ui.activeWorld} />
+      <div className="relative z-10 mx-auto w-[min(900px,calc(100%-48px))] py-8 text-white">
+        <HomeLink />
+        <h1 className="mt-4 text-4xl font-bold">Family Trophy Shelf</h1>
+        {ui.milestones.length === 0 ? (
+          <p className="mt-4 rounded-[20px] bg-white/90 p-5 font-semibold text-[#1d2433]">No trophies yet. Finish maps, chests, and streaks to fill this shelf.</p>
+        ) : (
+          <ul className="mt-4 grid gap-3">
+            {ui.milestones.map((m) => (
+              <li key={m.id} className="rounded-[18px] bg-white/95 px-4 py-3 font-semibold text-[#1d2433]">{m.who}: {m.title}</li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { dorianGrid, juliannaGrid, skillStatus, workNext, type SkillGrid } from '../lib/skills'
-import { exportAll, importAll, storage } from '../lib/storage'
+import { exportAll, importAll, setRole, storage } from '../lib/storage'
+import { listWeeks } from '../lib/data'
 import { packZip, unpackZip } from '../lib/zip'
 import { dorianStreak, markGiven, tokenTotals } from '../lib/daily'
 import { ChunkButton } from '../components/ChunkButton'
@@ -70,7 +71,7 @@ export function ParentHome() {
       <div className="mx-auto w-[min(1280px,100%)]">
         <div className="flex items-center justify-between">
           <h1 className="m-0 text-3xl font-bold">Grown-Up Dashboard</h1>
-          <ChunkButton tone="ghost" onClick={() => nav('/')}>Log out</ChunkButton>
+          <ChunkButton tone="ghost" data-logout onClick={() => { setRole(null); nav('/') }}>Log out</ChunkButton>
         </div>
         <div className="mt-4 flex gap-2">
           {(['julianna', 'dorian', 'family'] as Profile[]).map((p) => (
@@ -244,6 +245,7 @@ function skillCounts(grid: SkillGrid) {
 }
 
 function SkillsView({ grid }: { grid: SkillGrid }) {
+  const [pick, setPick] = useState<{ skill: string; date: string; misses: { item: string; n: number }[] } | null>(null)
   return (
     <div className="mt-4 overflow-x-auto" data-skills-grid>
       <h2 className="text-2xl font-bold">Skills grid</h2>
@@ -258,12 +260,30 @@ function SkillsView({ grid }: { grid: SkillGrid }) {
           {grid.rows.map((r) => (
             <tr key={r.id}>
               <td className="pr-2 font-bold">{r.name}</td>
-              {r.cells.map((c) => <td key={c.date}><div className={'skill-cell ' + c.color} title={c.misses.map((m) => m.item).join(', ')} data-skill-cell={c.color} /></td>)}
+              {r.cells.map((c) => (
+                <td key={c.date}>
+                  <button
+                    type="button"
+                    className={'skill-cell ' + c.color}
+                    title={c.misses.map((m) => m.item).join(', ')}
+                    data-skill-cell={c.color}
+                    data-skill-date={c.date}
+                    data-skill-id={r.id}
+                    onClick={() => setPick({ skill: r.name, date: c.date, misses: c.misses })}
+                  />
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="text-sm">Green is 85% or more. Amber is 60 to 84%. Red is under 60%, or the same item missed twice.</p>
+      {pick && (
+        <div className="mt-3 rounded-xl border p-3" data-skill-misses>
+          <div className="font-bold">{pick.skill} · {pick.date}</div>
+          {pick.misses.length ? pick.misses.map((m) => <div key={m.item}>{m.item} · missed {m.n}</div>) : <div>No misses on this day.</div>}
+        </div>
+      )}
+      <p className="text-sm">Green is 85% or more. Amber is 60 to 84%. Red is under 60%, or the same item missed twice. Tap a square to see that day’s misses.</p>
     </div>
   )
 }
@@ -330,9 +350,33 @@ function MuteToggles() {
 }
 
 function WordsPanel({ profile }: { profile: Profile }) {
+  const [weeks, setWeeks] = useState<{ id: string; label: string }[]>([])
+  const [weekId, setWeekId] = useState(storage.getWeekChoice()?.id || '')
+  useEffect(() => { listWeeks().then((w) => {
+    setWeeks(w.map((x) => ({ id: x.id, label: x.label })))
+    setWeekId((cur) => cur || w[w.length - 1]?.id || '')
+  }).catch(() => setWeeks([])) }, [])
   if (profile === 'julianna') {
     const rs = storage.getResults('julianna')
-    return <p className="mt-4">Julianna spelling answers saved: {rs.length}. Math rounds: {storage.getMath().rounds.length}. Reading rounds: {storage.getReading().rounds.length}.</p>
+    return (
+      <div className="mt-4 grid gap-3" data-words-panel>
+        <p>Julianna spelling answers saved: {rs.length}. Math rounds: {storage.getMath().rounds.length}. Reading rounds: {storage.getReading().rounds.length}.</p>
+        <label className="font-bold">This week’s spelling list
+          <select
+            className="ml-2 rounded-lg border-2 px-2 py-1"
+            data-week-select
+            value={weekId}
+            onChange={(e) => {
+              const newest = weeks[weeks.length - 1]?.id || null
+              storage.setWeekChoice(e.target.value, newest)
+              setWeekId(e.target.value)
+            }}
+          >
+            {weeks.map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}
+          </select>
+        </label>
+      </div>
+    )
   }
   if (profile === 'dorian') {
     const k = storage.getKinder('dorian')

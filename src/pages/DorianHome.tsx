@@ -22,6 +22,7 @@ export function DorianHome() {
   const [cele, setCele] = useState(false)
   const [card, setCard] = useState<CardDef | null>(null)
   const [shelf, setShelf] = useState(false)
+  const [bonusPick, setBonusPick] = useState<string[] | null>(null)
   const tokens = tokenTotals()
 
   useEffect(() => {
@@ -58,8 +59,7 @@ export function DorianHome() {
             const stop = day.stops.find((s) => s.slot === id)
             if (!stop) return
             if (stop.slot === 'bonus' && !stop.activity) {
-              const pick = stop.choices[0] || 'rhyme'
-              nav('/kinder/' + pick + '?slot=bonus')
+              setBonusPick(stop.choices.length ? stop.choices : ['rhyme', 'shapes', 'push'])
               return
             }
             nav('/kinder/' + (stop.activity || 'warmup') + '?slot=' + stop.slot)
@@ -90,6 +90,19 @@ export function DorianHome() {
           {free ? 'Free Play' : 'Free Play locked'}
         </ChunkButton>
       </BottomDock>
+      {bonusPick && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-6" data-bonus-pick>
+          <div className="w-[min(520px,100%)] rounded-[24px] bg-white p-6">
+            <h2 className="mt-0 text-2xl font-bold">Pick a bonus game</h2>
+            <div className="mt-4 grid gap-3">
+              {bonusPick.map((id) => (
+                <ChunkButton key={id} tone="gold" data-bonus-game={id} onClick={() => nav('/kinder/' + id + '?slot=bonus')}>{GAMES[id]?.title || id}</ChunkButton>
+              ))}
+            </div>
+            <ChunkButton tone="ghost" className="mt-4" onClick={() => setBonusPick(null)}>Back</ChunkButton>
+          </div>
+        </div>
+      )}
       {cele && <Celebration title="Mission done!" mascot={theme.mascot} card={card} onClose={() => setCele(false)} />}
     </div>
   )

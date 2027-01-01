@@ -7,6 +7,8 @@ mkdirSync(ART, { recursive: true })
 
 async function login(page: Page, role: string, pin: string) {
   await page.goto('/')
+  await page.evaluate(() => sessionStorage.removeItem('ju_role'))
+  await page.goto('/')
   await page.locator(`[data-profile="${role}"]`).click()
   for (const d of pin) await page.locator(`[data-pin="${d}"]`).click()
 }
@@ -72,6 +74,7 @@ test.describe('v2 family learning', () => {
     await noOverlap(page, '[data-profile-grid] button')
 
     await page.setViewportSize({ width: 1440, height: 900 })
+    await page.evaluate(() => sessionStorage.setItem('ju_role', 'julianna'))
     await page.goto('/#/worlds')
     await expect(page.locator('[data-world-preview="whisperwood"]')).toBeVisible()
     await shotEl(page, '[data-world-preview="whisperwood"]', 'world-whisperwood-preview-1440.png')
@@ -84,6 +87,7 @@ test.describe('v2 family learning', () => {
     await page.evaluate(() => {
       localStorage.setItem('ju_ui_v2_stars', JSON.stringify({ stars: 500 }))
     })
+    await page.evaluate(() => sessionStorage.setItem('ju_role', 'julianna'))
     await page.goto('/#/shop')
     await expect(page.locator('[data-screen="shop"]')).toBeVisible()
     await page.locator('[data-shop-item="hat-crown"]').click()
@@ -301,6 +305,7 @@ test.describe('v2 family learning', () => {
     await page.evaluate(() => {
       localStorage.setItem('ju_ui_v2_cards', JSON.stringify(['fern-fox']))
     })
+    await page.evaluate(() => sessionStorage.setItem('ju_role', 'julianna'))
     await page.goto('/#/album')
     await expect(page.locator('[data-card="fern-fox"]')).toContainText('Fern the Fox')
     await shot(page, 'card-album-owned-v2-1440.png')

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { loadCvc, loadLetters, loadSightWords, type CvcFile, type LettersFile, type SightWord } from '../lib/data'
 import { completeStop, finishKinderRound, GAMES, saveKinderAnswer } from '../lib/daily'
@@ -38,6 +38,16 @@ export function KinderPlay({ activity }: { activity: string }) {
   const [bestStreak, setBestStreak] = useState(0)
   const session = useMemo(() => uid(), [])
   const meta = GAMES[activity] || GAMES.sight
+  const idxRef = useRef(0)
+  const rightRef = useRef(0)
+  const streakRef = useRef(0)
+  const bestRef = useRef(0)
+  const lockRef = useRef(false)
+  const builtRef = useRef('')
+  idxRef.current = idx
+  rightRef.current = right
+  streakRef.current = streak
+  bestRef.current = bestStreak
 
   useEffect(() => {
     Promise.all([loadLetters(), loadCvc(), loadSightWords()]).then(([l, c, s]) => {
@@ -56,7 +66,9 @@ export function KinderPlay({ activity }: { activity: string }) {
     if (!q) return
     setPicked(null)
     setBuilt('')
+    builtRef.current = ''
     setGo(true)
+    lockRef.current = false
     const run = async () => {
       if (q.speak) await say(q.speak)
       else if (q.clip) await sayClipOrText(q.clip, q.prompt)
@@ -68,18 +80,20 @@ export function KinderPlay({ activity }: { activity: string }) {
   }, [q])
 
   function choose(id: string) {
-    if (!q || picked) return
+    if (!q || picked || lockRef.current) return
+    lockRef.current = true
     sfx.tap('dorian')
     setPicked(id)
     const ok = id === q.answer
     if (ok) {
-      setRight((n) => n + 1)
-      setStreak((n) => {
-        const next = n + 1
-        setBestStreak((b) => Math.max(b, next))
-        return next
-      })
+      rightRef.current += 1
+      setRight(rightRef.current)
+      streakRef.current += 1
+      setStreak(streakRef.current)
+      bestRef.current = Math.max(bestRef.current, streakRef.current)
+      setBestStreak(bestRef.current)
     } else {
+      streakRef.current = 0
       setStreak(0)
     }
     if (!preview) saveKinderAnswer(activity === 'warmup' ? 'sight' : activity, q.id, ok, { session })
@@ -93,36 +107,39 @@ export function KinderPlay({ activity }: { activity: string }) {
       } else {
         await say('Let’s try again.', { clip: 'prompt-try-again' })
       }
-      if (idx + 1 >= questions.length) finish(ok ? right + 1 : right, ok ? Math.max(bestStreak, streak + 1) : bestStreak)
-      else setIdx(idx + 1)
+      if (idxRef.current + 1 >= questions.length) finish(rightRef.current, bestRef.current)
+      else setIdx(idxRef.current + 1)
     })()
   }
 
   function tapLetter(ch: string) {
-    if (!q?.build || picked) return
+    if (!q?.build || picked || lockRef.current) return
     sfx.tap('dorian')
-    const next = built + ch
+    const next = builtRef.current + ch
+    builtRef.current = next
     setBuilt(next)
     sayClipOrText('sound-' + ch, ch)
     if (next.length === q.build.length) {
+      lockRef.current = true
       const ok = next === q.build
       setPicked(ok ? q.answer : 'miss')
       if (ok) {
-        setRight((n) => n + 1)
-        setStreak((n) => {
-          const next = n + 1
-          setBestStreak((b) => Math.max(b, next))
-          return next
-        })
+        rightRef.current += 1
+        setRight(rightRef.current)
+        streakRef.current += 1
+        setStreak(streakRef.current)
+        bestRef.current = Math.max(bestRef.current, streakRef.current)
+        setBestStreak(bestRef.current)
       } else {
+        streakRef.current = 0
         setStreak(0)
       }
       if (!preview) saveKinderAnswer('build', q.build, ok, { session })
       void (async () => {
-        if (ok) await say('You built ' + q.build)
+        if (ok) await say('Yes!', { clip: 'prompt-yes' })
         else await say('Let’s try again.', { clip: 'prompt-try-again' })
-        if (idx + 1 >= questions.length) finish(ok ? right + 1 : right, ok ? Math.max(bestStreak, streak + 1) : bestStreak)
-        else setIdx(idx + 1)
+        if (idxRef.current + 1 >= questions.length) finish(rightRef.current, bestRef.current)
+        else setIdx(idxRef.current + 1)
       })()
     }
   }
@@ -152,25 +169,16 @@ export function KinderPlay({ activity }: { activity: string }) {
   return (
     <div className="calm-screen min-h-screen px-8 py-6" data-calm-question data-activity={activity}>
       <div className="mx-auto flex w-[min(980px,100%)] items-center justify-between">
-        <ChunkButton tone="ghost" onClick={() => nav('/dorian')}>Home</ChunkButton>
+        <ChunkButton tone="ghost" data-home onClick={() => nav('/dorian')}>Home</ChunkButton>
         <div className="text-lg font-bold">{meta.title}</div>
         <ChunkButton tone="calm" onClick={() => q.speak ? say(q.speak) : q.clip ? sayClipOrText(q.clip, q.prompt) : say(q.prompt)}>Hear it again</ChunkButton>
       </div>
       <div className="mx-auto mt-8 w-[min(980px,100%)] rounded-[28px] bg-white p-8 shadow">
         <p className="text-center text-3xl font-bold">{q.prompt}</p>
-        {q.visual && <div className="mt-6 text-center text-7xl" data-visual>{q.visual}</div>}
+        {q.visual && <div className="mt-6 whitespace-pre-line text-center text-7xl" data-visual>{q.visual}</div>}
         {go && <div className="mt-4 text-center text-2xl font-bold text-[#1f8a3c]" data-go>Go!</div>}
         {q.build ? (
-          <div className="mt-8">
-            <div className="mb-4 flex justify-center gap-3" data-build-slots>
-              {q.build.split('').map((_, i) => <span key={i} className="flex h-16 w-16 items-center justify-center rounded-xl border-4 border-slate-300 text-3xl font-bold">{built[i] || ''}</span>)}
-            </div>
-            <div className="flex flex-wrap justify-center gap-3">
-              {shuffle(q.build.split('').concat(['s', 't', 'm']).slice(0, 4)).map((ch, i) => (
-                <button key={ch + i} className="chunk h-16 w-16 bg-[#ffe08a] text-3xl" data-letter={ch} onClick={() => tapLetter(ch)}>{ch}</button>
-              ))}
-            </div>
-          </div>
+          <BuildPad key={q.id + '-' + idx} word={q.build} built={built} onLetter={tapLetter} />
         ) : (
           <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
             {q.choices.map((c) => (
@@ -205,7 +213,7 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
   }
   if (activity === 'build' && cvc) {
     return cvc.words.slice(0, n).map((w) => ({
-      id: w.word, prompt: 'Let’s build ' + w.word, clip: 'word-' + w.word, visual: w.e, choices: [], answer: w.word, build: w.word,
+      id: w.word, prompt: 'Let’s build the word.', clip: 'word-' + w.word, visual: w.e, choices: [], answer: w.word, build: w.word,
     }))
   }
   if ((activity === 'sight' || activity === 'warmup') && sight.length) {
@@ -229,7 +237,21 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
       }
     })
   }
-  if (activity === 'count' || activity === 'frames' || activity === 'groups' || activity === 'tens' || activity === 'hundred' || activity === 'more' || activity === 'graph') {
+  if (activity === 'graph') {
+    return Array.from({ length: n }).map((_, i) => {
+      const a = 2 + (i % 5)
+      const b = 1 + ((i + 2) % 5)
+      const leftMore = a === b ? 'same' : a > b ? 'left' : 'right'
+      return {
+        id: 'graph-' + i,
+        prompt: 'Which row has more?',
+        visual: '🍎'.repeat(a) + '\n🍏'.repeat(b),
+        choices: shuffle([{ id: 'left', label: 'Top row' }, { id: 'right', label: 'Bottom row' }, { id: 'same', label: 'Same' }]),
+        answer: leftMore,
+      }
+    })
+  }
+  if (activity === 'count' || activity === 'frames' || activity === 'groups' || activity === 'tens' || activity === 'hundred' || activity === 'more') {
     return Array.from({ length: n }).map((_, i) => {
       if (activity === 'frames') {
         const filled = 1 + (i % 8)
@@ -337,6 +359,22 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
     })
   }
   return Array.from({ length: n }).map((_, i) => numQ(String(i + 1), 'Tap the number', '', i + 1, 1, 10))
+}
+
+function BuildPad({ word, built, onLetter }: { word: string; built: string; onLetter: (ch: string) => void }) {
+  const tiles = useMemo(() => shuffle(word.split('').concat(['s', 't', 'm']).slice(0, Math.max(4, word.length))), [word])
+  return (
+    <div className="mt-8">
+      <div className="mb-4 flex justify-center gap-3" data-build-slots>
+        {word.split('').map((_, i) => <span key={i} className="flex h-16 w-16 items-center justify-center rounded-xl border-4 border-slate-300 text-3xl font-bold">{built[i] || ''}</span>)}
+      </div>
+      <div className="flex flex-wrap justify-center gap-3">
+        {tiles.map((ch, i) => (
+          <button key={ch + i} className="chunk h-16 w-16 bg-[#ffe08a] text-3xl" data-letter={ch} onClick={() => onLetter(ch)}>{ch}</button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function withPrompt(q: Q, clip: string, spoken?: number): Q {
