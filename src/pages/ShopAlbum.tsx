@@ -8,6 +8,7 @@ import { Mascot } from '../worlds/Mascots'
 import { ChunkButton } from '../components/ChunkButton'
 import { CollectibleCard } from '../components/CollectibleCard'
 import { homePath } from '../lib/nav'
+import { TopBar } from '../components/TopBar'
 
 function HomeLink() {
   return <Link to={homePath()} className="chunk bg-white" data-home>Home</Link>
@@ -18,6 +19,9 @@ export function ShopPage() {
   return (
     <div className="relative min-h-screen" data-screen="shop">
       <WorldScene world={ui.activeWorld} />
+      <div className="relative z-10">
+        <TopBar title="Shop" stars />
+      </div>
       <div className="relative z-10 mx-auto w-[min(1100px,calc(100%-48px))] py-8">
         <HomeLink />
         <h1 className="mt-4 text-4xl font-bold text-white">Avatar & World Shop</h1>
@@ -64,6 +68,9 @@ export function AlbumPage() {
   return (
     <div className="relative min-h-screen" data-screen="album">
       <WorldScene world={ui.activeWorld} />
+      <div className="relative z-10">
+        <TopBar title="Cards" stars />
+      </div>
       <div className="relative z-10 mx-auto w-[min(1100px,calc(100%-48px))] py-8">
         <HomeLink />
         <h1 className="mt-4 text-4xl font-bold text-white">Collectible Card Album</h1>
@@ -88,12 +95,10 @@ export function AlbumPage() {
 export function WorldsPage() {
   const [ui, setUi] = useState(loadUiState())
   return (
-    <div className="min-h-screen bg-[#102033] px-8 py-8" data-screen="worlds">
-      <div className="mx-auto w-[min(1180px,100%)]">
-        <div className="flex items-center justify-between">
-          <HomeLink />
-          <span className="rounded-full bg-black/30 px-3 py-1 font-bold text-[#ffe08a]" data-stars={ui.stars}>★ {ui.stars}</span>
-        </div>
+    <div className="min-h-screen bg-[#102033]" data-screen="worlds">
+      <TopBar title="Worlds" stars />
+      <div className="mx-auto w-[min(1180px,calc(100%-48px))] px-2 py-6">
+        <HomeLink />
         <h1 className="mt-4 text-4xl font-bold text-white">Five Storybook Worlds</h1>
         <div className="mt-6 grid grid-cols-1 gap-6">
           {WORLDS.map((w) => (
@@ -124,6 +129,9 @@ export function MilestonesPage() {
   return (
     <div className="relative min-h-screen" data-screen="milestones">
       <WorldScene world={ui.activeWorld} />
+      <div className="relative z-10">
+        <TopBar title="Trophies" stars />
+      </div>
       <div className="relative z-10 mx-auto w-[min(900px,calc(100%-48px))] py-8 text-white">
         <HomeLink />
         <h1 className="mt-4 text-4xl font-bold">Family Trophy Shelf</h1>

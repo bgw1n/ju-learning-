@@ -86,9 +86,12 @@ export const loadFamilyNumbers = () => getJson<Record<string, unknown>>('data/mo
 export async function loadSightWords(): Promise<SightWord[]> {
   const weeks = await getJson<{ weeks: { file: string }[] }>('data/sight/weeks.json')
   const files = await Promise.all(weeks.weeks.map((w) => getJson<{ words: SightWord[] }>('data/sight/' + w.file)))
-  const out: SightWord[] = []
-  files.forEach((f) => f.words.forEach((w) => out.push(w)))
-  return out
+  const byWord = new Map<string, SightWord>()
+  files.forEach((f) => f.words.forEach((w) => {
+    const prev = byWord.get(w.word)
+    byWord.set(w.word, prev ? { ...prev, ...w } : w)
+  }))
+  return [...byWord.values()]
 }
 
 export type LessonFile = {

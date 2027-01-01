@@ -182,6 +182,55 @@ test.describe('qa regressions', () => {
     }
   })
 
+  test('dorian calendar, take-away, rhyme, push, who, and build stay fair', async ({ page }) => {
+    await login(page, 'dorian')
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    await page.goto('/#/kinder/cal')
+    await expect(page.locator('[data-activity="cal"]')).toBeVisible()
+    const prompt = await page.locator('[data-activity="cal"] p').first().innerText()
+    const today = new Date().getDay()
+    const ans = days[(today + (prompt.includes('tomorrow') ? 1 : 6)) % 7]
+    await expect(page.locator(`[data-choice="${ans}"]`)).toBeVisible()
+    await expect(page.locator('[data-visual]')).not.toHaveText('📅')
+
+    await page.goto('/#/kinder/take')
+    await expect(page.locator('[data-activity="take"]')).toBeVisible()
+    await expect(page.locator('[data-visual]')).toContainText('💨')
+
+    await page.goto('/#/kinder/rhyme')
+    await expect(page.locator('[data-activity="rhyme"]')).toBeVisible()
+    const rhyme = await page.locator('[data-choice]').allTextContents()
+    expect(rhyme.some((c) => /[\u{1F300}-\u{1FAFF}]/u.test(c))).toBeTruthy()
+    await expect(page.locator('[data-visual]')).not.toHaveText('🐶')
+
+    await page.goto('/#/kinder/push')
+    await expect(page.locator('[data-activity="push"]')).toBeVisible()
+    const pushVisual = (await page.locator('[data-visual]').innerText()).trim()
+    expect(pushVisual).not.toMatch(/^(door|wagon|drawer|swing)$/)
+
+    await page.goto('/#/kinder/who')
+    await expect(page.locator('[data-activity="who"]')).toBeVisible()
+    const who1 = await page.locator('[data-activity="who"] p').first().innerText()
+    await page.locator('[data-choice]').first().click()
+    await expect(page.locator('[data-activity="who"] p').first()).not.toHaveText(who1, { timeout: 15000 })
+
+    await page.goto('/#/kinder/build')
+    await expect(page.locator('[data-activity="build"]')).toBeVisible()
+    await page.locator('[data-letter]').first().click()
+    await expect(page.locator('[data-letter][disabled]')).toHaveCount(1)
+    const slots = await page.locator('[data-build-slots] span').allTextContents()
+    expect(slots.filter((s) => s.trim()).length).toBe(1)
+  })
+
+  test('sight choices include the spoken word and stay on confirmed words', async ({ page }) => {
+    await login(page, 'dorian')
+    await page.goto('/#/kinder/sight')
+    await expect(page.locator('[data-activity="sight"]')).toBeVisible()
+    const ids = await page.locator('[data-choice]').evaluateAll((els) => els.map((el) => el.getAttribute('data-choice')))
+    expect(ids).toContain('i')
+    expect(ids?.length).toBe(4)
+  })
+
   test('family lessons and stock market stay numeric', async ({ page }) => {
     await page.goto('/')
     await page.evaluate(() => {

@@ -28,6 +28,22 @@ const PROMPT_BY_TEXT: Record<string, string> = {
   'count by tens what number': 'prompt-count-by-tens',
   'push or pull': 'prompt-push-or-pull',
   'which picture rhymes': 'prompt-which-rhymes',
+  'which picture starts with this sound': 'prompt-which-picture-starts',
+  'lets build the word': 'prompt-lets-build',
+  'which has more': 'prompt-which-has-more',
+  'which row has more': 'prompt-which-row-has-more',
+  'tap the shape': 'prompt-tap-the-shape',
+  'which bin matches': 'prompt-which-bin-matches',
+  'tap the big one': 'prompt-tap-the-big-one',
+  'tap the little one': 'prompt-tap-the-little-one',
+  'what day is yesterday': 'prompt-what-day-yesterday',
+  'what day is tomorrow': 'prompt-what-day-tomorrow',
+  'tap the number': 'prompt-tap-the-number',
+  'how many are left': 'prompt-how-many-are-left',
+  'tap the letters to build the word': 'prompt-tap-letters-build',
+  'listen then type the word': 'prompt-listen-then-type',
+  'how many beats': 'prompt-how-many-beats',
+  'grow the flower tap letters': 'prompt-grow-the-flower',
   go: 'prompt-go',
   yes: 'prompt-yes',
   'lets try again': 'prompt-try-again',
@@ -129,20 +145,20 @@ function playUrl(url: string, rate = 1, gen = speakGen): Promise<boolean> {
 }
 
 export function slugText(text: string) {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
 
 function promptKeyForText(text: string) {
-  const norm = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  const norm = text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
   return PROMPT_BY_TEXT[norm] || ''
 }
 
 function numberKey(text: string) {
-  const norm = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  const norm = text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
   if (norm === 'none') return 'num-none'
   if (/^\d+$/.test(norm)) {
     const n = Number(norm)
-    if (n >= 0 && n <= 30) return 'num-' + n
+    if (n >= 0 && n <= 100) return 'num-' + n
   }
   const words: Record<string, string> = {
     zero: 'num-0', one: 'num-1', two: 'num-2', three: 'num-3', four: 'num-4', five: 'num-5',

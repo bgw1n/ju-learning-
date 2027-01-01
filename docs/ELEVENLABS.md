@@ -33,7 +33,7 @@ Each key is the lookup id the player asks for. Each value is the site-relative M
 `sight-i` `sight-am` `sight-the` `sight-like` `sight-is` `sight-me` `sight-at` `sight-make` `sight-my` `sight-we` `sight-it` `sight-with` `sight-in` `sight-she` `sight-see` `sight-look` `sight-are` `sight-that` `sight-of` `sight-they` `sight-you` `sight-do` `sight-one` `sight-two` `sight-three`
 
 ### Numbers and helpers
-`num-0` through `num-30`, `num-none`, `misc-blank`
+`num-0` through `num-100`, `num-none`, `misc-blank`
 
 ### Sentence clips already used by sight games
 `sent-she-full` `sent-she-pre` `sent-she-post` `sent-see-full` `sent-see-pre` `sent-see-post` `sent-look-full` `sent-look-pre` `sent-look-post` `sent-are-pre` `sent-are-post` `sent-that-full` `sent-that-pre` `sent-that-post` `sent-of-full` `sent-of-pre` `sent-of-post`
@@ -43,4 +43,4 @@ Each key is the lookup id the player asks for. Each value is the site-relative M
 
 The Emma and Clover voice pack is installed: 128 MP3 files in `audio/el/` and `audio/el-manifest.json`. The player looks up `prompt-*`, `sent-*`, `misc-blank`, and `num-*` keys directly. Text-slug aliases such as `yes-` stay in the manifest so older lookups still resolve.
 
-Spoken text is also normalized before lookup: lowercase, punctuation stripped, then aliases `word-<slug>`, `sight-<slug>`, `sent-<slug>`, `prompt-<slug>`, and `num-<n>`. A single word such as `cat` plays `word-cat` when that file is listed. A sentence plays `sent-<slug>` when present. Missing keys fall through to the older clips or the browser voice.
+Spoken text is also normalized before lookup: lowercase, apostrophes removed, punctuation stripped, then aliases `word-<slug>`, `sight-<slug>`, `sent-<slug>`, `prompt-<slug>`, and `num-<n>`. A single word such as `cat` plays `word-cat` when that file is listed. A sentence plays `sent-<slug>` when present. Missing keys fall through to the older clips or the browser voice. Numbers `0` through `100` look up `num-<n>` as soon as those files are listed.

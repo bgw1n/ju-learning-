@@ -53,7 +53,7 @@ export function LessonPlay() {
   return (
     <div className="calm-screen min-h-screen px-8 py-6" data-lesson={id} data-screen-index={i}>
       <div className="mx-auto flex w-[min(900px,100%)] justify-between">
-        <ChunkButton tone="ghost" onClick={() => nav('/family')}>Family home</ChunkButton>
+        <ChunkButton tone="ghost" data-home onClick={() => nav('/family')}>Family home</ChunkButton>
         <div className="font-bold">Lesson {id}: {lesson.title}</div>
         <ChunkButton tone="calm" onClick={() => say(screen?.text || screen?.prompt || '')}>Hear it again</ChunkButton>
       </div>

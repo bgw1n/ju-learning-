@@ -221,8 +221,11 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
     return Array.from({ length: n }).map((_, i) => {
       const gap = i % 2 === 1 && sentenceWords.length > 0
       const w = gap ? sentenceWords[Math.floor(i / 2) % sentenceWords.length] : sight[i % sight.length]
-      const wrong = sight.filter((x) => x.word !== w.word).slice(0, 3)
-      const choices = shuffle([{ id: w.word, label: w.word === 'i' ? 'I' : w.word, right: true }, ...wrong.map((x) => ({ id: x.word, label: x.word === 'i' ? 'I' : x.word }))])
+      const confirmed = new Set(sight.map((x) => x.word))
+      const look = (w.wrong || []).filter((word) => confirmed.has(word) && word !== w.word)
+      const rest = shuffle(sight.map((x) => x.word).filter((word) => word !== w.word && !look.includes(word)))
+      const wrong = look.concat(rest).filter((word, idx, all) => all.indexOf(word) === idx).slice(0, 3)
+      const choices = shuffle([{ id: w.word, label: w.word === 'i' ? 'I' : w.word, right: true }, ...wrong.map((word) => ({ id: word, label: word === 'i' ? 'I' : word }))])
       const speak = gap
         ? [w.pre ? `{{t:${w.word}-pre|${w.pre}}}` : '', '{{m:blank|blank}}', w.post ? `{{t:${w.word}-post|${w.post}}}` : ''].filter(Boolean).join(' ')
         : `Find the word {{g:${w.word}|${w.word}}}`
@@ -292,7 +295,7 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
       if (activity === 'take') {
         const left = Math.max(0, a - 1)
         return {
-          ...numQ('t' + a + '-1', 'How many are left?', '🎈'.repeat(left), left, 0, 10),
+          ...numQ('t' + a + '-1', 'How many are left?', '🎈'.repeat(a - 1) + '💨', left, 0, 10),
           speak: `{{n:${a}|${a}}} take away {{n:1|1}}`,
         }
       }
@@ -303,12 +306,14 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
     })
   }
   if (activity === 'rhyme' || activity === 'rsort') {
-    const pairs = [['cat', 'hat', '🐶'], ['bug', 'rug', '🐱'], ['sun', 'run', '🐸'], ['map', 'cap', '🦊']]
+    const pics: Record<string, string> = { cat: '🐱', hat: '🎩', dog: '🐶', sun: '☀️', rug: '🟫', bug: '🐛', run: '🏃', map: '🗺️', cap: '🧢', pen: '🖊️', frog: '🐸', fox: '🦊' }
+    const pairs = [['cat', 'hat', 'dog'], ['bug', 'rug', 'sun'], ['sun', 'run', 'pen'], ['map', 'cap', 'fox']]
     return Array.from({ length: n }).map((_, i) => {
       const p = pairs[i % pairs.length]
+      const wrong = [p[2], 'frog', 'pen', 'fox', 'dog', 'sun'].filter((word, idx, all) => word !== p[0] && word !== p[1] && all.indexOf(word) === idx).slice(0, 2)
       return {
-        id: p[0], prompt: 'Which picture rhymes?', clip: 'prompt-which-rhymes', visual: p[2],
-        choices: shuffle([{ id: p[1], label: p[1], right: true }, { id: 'dog', label: 'dog' }, { id: 'sun', label: i % 2 ? 'sun' : 'pen' }]),
+        id: p[0], prompt: 'Which picture rhymes?', clip: 'prompt-which-rhymes', visual: pics[p[0]] || '🎵',
+        choices: shuffle([{ id: p[1], label: (pics[p[1]] || '') + ' ' + p[1], right: true }, ...wrong.map((word) => ({ id: word, label: (pics[word] || '') + ' ' + word }))]),
         answer: p[1],
       }
     })
@@ -319,16 +324,16 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
       const s = shapes[i % shapes.length]
       return {
         id: s[0], prompt: activity === 'sort' ? 'Which bin matches?' : 'Tap the shape', visual: s[1],
-        choices: shuffle(shapes.map((x) => ({ id: x[0], label: x[0], right: x[0] === s[0] }))),
+        choices: shuffle(shapes.map((x) => ({ id: x[0], label: x[1] + ' ' + x[0], right: x[0] === s[0] }))),
         answer: s[0],
       }
     })
   }
   if (activity === 'push') {
-    const items = [['door', 'push'], ['wagon', 'pull'], ['drawer', 'pull'], ['swing', 'push']]
+    const items = [['door', 'push', '🚪'], ['wagon', 'pull', '🛒'], ['drawer', 'pull', '🗄️'], ['swing', 'push', '🛝']]
     return Array.from({ length: n }).map((_, i) => {
       const it = items[i % items.length]
-      return { id: it[0], prompt: 'Push or pull?', clip: 'prompt-push-or-pull', visual: it[0], choices: [{ id: 'push', label: 'Push' }, { id: 'pull', label: 'Pull' }], answer: it[1] }
+      return { id: it[0], prompt: 'Push or pull?', clip: 'prompt-push-or-pull', visual: it[2], choices: [{ id: 'push', label: 'Push' }, { id: 'pull', label: 'Pull' }], answer: it[1] }
     })
   }
   if (activity === 'look') {
@@ -339,21 +344,34 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
     }))
   }
   if (activity === 'who') {
-    return Array.from({ length: n }).map((_, i) => ({
-      id: 'who-' + i, prompt: 'The bear found a berry. Who is the story about?', visual: '🐻  🍓  🌲',
-      choices: shuffle([{ id: 'bear', label: 'Bear' }, { id: 'berry', label: 'Berry' }, { id: 'tree', label: 'Tree' }]),
-      answer: 'bear',
-    }))
+    const stories = [
+      { who: 'bear', prompt: 'The bear found a berry. Who is the story about?', visual: '🐻  🍓  🌲', choices: [['bear', '🐻 Bear'], ['berry', '🍓 Berry'], ['tree', '🌲 Tree']] },
+      { who: 'frog', prompt: 'The frog sat on a log. Who is the story about?', visual: '🐸  🪵  💧', choices: [['frog', '🐸 Frog'], ['log', '🪵 Log'], ['pond', '💧 Pond']] },
+      { who: 'cat', prompt: 'The cat chased a mouse. Who is the story about?', visual: '🐱  🐭  🧶', choices: [['cat', '🐱 Cat'], ['mouse', '🐭 Mouse'], ['yarn', '🧶 Yarn']] },
+      { who: 'owl', prompt: 'The owl slept in a tree. Who is the story about?', visual: '🦉  🌳  🌙', choices: [['owl', '🦉 Owl'], ['tree', '🌳 Tree'], ['moon', '🌙 Moon']] },
+      { who: 'dog', prompt: 'The dog buried a bone. Who is the story about?', visual: '🐶  🦴  🏡', choices: [['dog', '🐶 Dog'], ['bone', '🦴 Bone'], ['house', '🏡 House']] },
+    ]
+    return Array.from({ length: n }).map((_, i) => {
+      const story = stories[i % stories.length]
+      return {
+        id: 'who-' + i, prompt: story.prompt, visual: story.visual,
+        choices: shuffle(story.choices.map(([id, label]) => ({ id, label, right: id === story.who }))),
+        answer: story.who,
+      }
+    })
   }
   if (activity === 'cal') {
     const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-    const today = new Date().getDay()
+    const now = new Date()
+    const today = now.getDay()
+    const stamp = days[today].slice(0, 3) + ' ' + (now.getMonth() + 1) + '/' + now.getDate()
     return Array.from({ length: n }).map((_, i) => {
       const ask = i % 2 ? 'tomorrow' : 'yesterday'
       const ans = days[(today + (ask === 'tomorrow' ? 1 : 6)) % 7]
+      const others = shuffle(days.filter((d) => d !== ans)).slice(0, 3)
       return {
-        id: ask + i, prompt: 'What day is ' + ask + '?', visual: '📅',
-        choices: shuffle(days.slice(0, 4).concat(ans).filter((v, idx, a) => a.indexOf(v) === idx).slice(0, 4).map((d) => ({ id: d, label: d }))),
+        id: ask + i, prompt: 'What day is ' + ask + '?', visual: stamp,
+        choices: shuffle([ans, ...others].map((d) => ({ id: d, label: d }))),
         answer: ans,
       }
     })
@@ -363,6 +381,7 @@ function makeQuestions(activity: string, letters: LettersFile | null, cvc: CvcFi
 
 function BuildPad({ word, built, onLetter }: { word: string; built: string; onLetter: (ch: string) => void }) {
   const tiles = useMemo(() => shuffle(word.split('').concat(['s', 't', 'm']).slice(0, Math.max(4, word.length))), [word])
+  const [used, setUsed] = useState<number[]>([])
   return (
     <div className="mt-8">
       <div className="mb-4 flex justify-center gap-3" data-build-slots>
@@ -370,7 +389,18 @@ function BuildPad({ word, built, onLetter }: { word: string; built: string; onLe
       </div>
       <div className="flex flex-wrap justify-center gap-3">
         {tiles.map((ch, i) => (
-          <button key={ch + i} className="chunk h-16 w-16 bg-[#ffe08a] text-3xl" data-letter={ch} onClick={() => onLetter(ch)}>{ch}</button>
+          <button
+            key={ch + i}
+            disabled={used.includes(i)}
+            className="chunk h-16 w-16 bg-[#ffe08a] text-3xl"
+            data-letter={ch}
+            data-tile={i}
+            onClick={() => {
+              if (used.includes(i)) return
+              setUsed(used.concat(i))
+              onLetter(ch)
+            }}
+          >{ch}</button>
         ))}
       </div>
     </div>
