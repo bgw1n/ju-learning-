@@ -36,8 +36,8 @@ const PROMPT_BY_TEXT: Record<string, string> = {
   'which bin matches': 'prompt-which-bin-matches',
   'tap the big one': 'prompt-tap-the-big-one',
   'tap the little one': 'prompt-tap-the-little-one',
-  'what day is yesterday': 'prompt-what-day-yesterday',
-  'what day is tomorrow': 'prompt-what-day-tomorrow',
+  'what day is yesterday': 'prompt-what-day-is-yesterday',
+  'what day is tomorrow': 'prompt-what-day-is-tomorrow',
   'tap the number': 'prompt-tap-the-number',
   'how many are left': 'prompt-how-many-are-left',
   'tap the letters to build the word': 'prompt-tap-letters-build',
@@ -148,6 +148,10 @@ export function slugText(text: string) {
   return text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
 
+function slugAlt(text: string) {
+  return text.toLowerCase().replace(/['’]/g, '-').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}
+
 function promptKeyForText(text: string) {
   const norm = text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
   return PROMPT_BY_TEXT[norm] || ''
@@ -173,21 +177,27 @@ function numberKey(text: string) {
 function candidateIds(id: string): string[] {
   const raw = String(id || '').trim()
   const slug = slugText(raw)
+  const alt = slugAlt(raw)
   const out: string[] = []
   const add = (v: string) => { if (v && !out.includes(v)) out.push(v) }
   add(raw)
   add(raw.toLowerCase())
   add(slug)
+  add(alt)
   if (slug) add(slug + '-')
+  if (alt) add(alt + '-')
   add(raw.replace(/-+$/g, ''))
-  if (slug) {
-    add('word-' + slug)
-    add('sight-' + slug)
-    add('sent-' + slug)
-    add('prompt-' + slug)
-    add('sound-' + slug)
-    add('num-' + slug)
-    add('misc-' + slug)
+  for (const piece of [slug, alt]) {
+    if (!piece) continue
+    add('word-' + piece)
+    add('sight-' + piece)
+    add('sent-' + piece)
+    add('prompt-' + piece)
+    add('sound-' + piece)
+    add('num-' + piece)
+    add('misc-' + piece)
+    add('spell-' + piece)
+    add('spell-sent-' + piece)
   }
   const prompt = promptKeyForText(raw)
   if (prompt) add(prompt)
@@ -330,6 +340,7 @@ async function sayPlain(text: string, rate: number, gen: number) {
   if (prompt && await playClipId(prompt, rate, gen)) return
   const num = numberKey(text)
   if (num && await playClipId(num, rate, gen)) return
+  if (text.trim() && await playClipId(text, rate, gen)) return
   const slug = slugText(text)
   if (slug && await playClipId(slug, rate, gen)) return
   if (slug && await playClipId('word-' + slug, rate, gen)) return
@@ -386,7 +397,11 @@ export async function dictate(word: string, sentence?: string) {
     await new Promise((r) => setTimeout(r, 400))
     if (gen !== speakGen) return
     const sentSlug = slugText(sentence)
-    if (!(sentSlug && await playClipId('sent-' + sentSlug, 1, gen))) await sayPlain(sentence, 1, gen)
+    const sentAlt = slugAlt(sentence)
+    const playedSentence = (sentSlug && await playClipId('sent-' + sentSlug, 1, gen))
+      || (sentAlt && sentAlt !== sentSlug && await playClipId('sent-' + sentAlt, 1, gen))
+      || await playClipId(sentence, 1, gen)
+    if (!playedSentence) await sayPlain(sentence, 1, gen)
     if (gen !== speakGen) return
     await new Promise((r) => setTimeout(r, 400))
     if (gen !== speakGen) return

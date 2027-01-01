@@ -284,7 +284,9 @@ test.describe('v2 family learning', () => {
     const manifest = await page.request.get('/audio/el-manifest.json')
     expect(manifest.status()).toBe(200)
     const body = await manifest.json() as Record<string, string>
-    expect(Object.keys(body).length).toBeGreaterThanOrEqual(128)
+    expect(Object.keys(body).length).toBeGreaterThanOrEqual(139)
+    expect(body['word-popcorn']).toBe('audio/el/spell-popcorn.mp3')
+    expect(body['hear']).toBe('audio/el/word-hear.mp3')
     expect(body['prompt-dorian-hello']).toBe('audio/el/prompt-dorian-hello.mp3')
     expect(body['prompt-yes']).toBe('audio/el/prompt-yes.mp3')
     expect(body['yes-']).toBe('audio/el/prompt-yes.mp3')

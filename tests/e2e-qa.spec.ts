@@ -39,6 +39,25 @@ async function expectStillLoggedIn(page: Page, role: string) {
   expect(await page.evaluate(() => sessionStorage.getItem('ju_role'))).toBe(role)
 }
 
+async function trackClipPlayback(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __juClips: string[] }
+    w.__juClips = []
+    const Orig = window.Audio
+    const Wrapped = function (this: HTMLAudioElement, src?: string) {
+      const audio = src !== undefined ? new Orig(src) : new Orig()
+      if (src) w.__juClips.push(String(src))
+      return audio
+    }
+    Wrapped.prototype = Orig.prototype
+    window.Audio = Wrapped as unknown as typeof Audio
+  })
+}
+
+async function playedClips(page: Page) {
+  return page.evaluate(() => (window as unknown as { __juClips?: string[] }).__juClips || [])
+}
+
 test.describe('qa regressions', () => {
   test('worlds, shop, cards, trophies home never logs out any profile', async ({ page }) => {
     const errors = watchPage(page)
@@ -89,6 +108,68 @@ test.describe('qa regressions', () => {
     const second = await page.locator('[data-answer] span').allTextContents()
     expect(second.every((ch) => ch === '')).toBeTruthy()
     await expect(page.locator('[data-letter][disabled]')).toHaveCount(0)
+  })
+
+  test('julianna spelling hear plays an elevenlabs clip', async ({ page }) => {
+    const errors = watchPage(page)
+    await login(page, 'julianna')
+    const spoken: string[] = []
+    await page.exposeFunction('__noteSpeak', (t: string) => { spoken.push(t) })
+    await page.evaluate(() => {
+      const orig = window.speechSynthesis.speak.bind(window.speechSynthesis)
+      window.speechSynthesis.speak = (u) => { (window as unknown as { __noteSpeak: (t: string) => void }).__noteSpeak(u.text); return orig(u) }
+    })
+    const clipReq = page.waitForResponse((r) => r.url().includes('/audio/el/') && r.url().endsWith('.mp3') && r.ok(), { timeout: 15000 })
+    await page.goto('/#/play/listen')
+    await expect(page.locator('[data-game="listen"]')).toBeVisible()
+    const clip = await clipReq
+    expect([200, 206]).toContain(clip.status())
+    expect(clip.url()).toMatch(/\/audio\/el\/.+\.mp3/)
+    expect((await page.request.get(new URL(clip.url()).pathname)).status()).toBe(200)
+    const hearClip = page.waitForResponse((r) => r.url().includes('/audio/el/') && r.url().endsWith('.mp3') && r.ok(), { timeout: 15000 })
+    await page.locator('[data-hear]').click()
+    const heard = await hearClip
+    expect([200, 206]).toContain(heard.status())
+    expect(heard.url()).toMatch(/\/audio\/el\/.+\.mp3/)
+    expect((await page.request.get(new URL(heard.url()).pathname)).status()).toBe(200)
+    await expect.poll(async () => page.evaluate(() => (window as unknown as { __juSpeech?: () => { lastSource: string; lastFallback: string } }).__juSpeech?.().lastSource)).toBe('clip')
+    const speech = await page.evaluate(() => (window as unknown as { __juSpeech?: () => { lastSource: string; lastFallback: string; lastClip: string } }).__juSpeech?.())
+    expect(speech?.lastSource).toBe('clip')
+    expect(speech?.lastFallback).toBe('')
+    expect(spoken, spoken.join('\n')).toEqual([])
+    expect(errors, errors.join('\n')).toEqual([])
+  })
+
+  test('family lessons and dorian prompts play elevenlabs clips', async ({ page }) => {
+    const errors = watchPage(page)
+    await trackClipPlayback(page)
+    await login(page, 'family')
+    const lessonClip = page.waitForResponse((r) => r.url().includes('/audio/el/money-') && r.url().endsWith('.mp3') && r.ok(), { timeout: 15000 })
+    await page.goto('/#/lesson/1')
+    await expect(page.locator('[data-lesson="1"]')).toBeVisible()
+    const lessonHeard = await lessonClip
+    expect([200, 206]).toContain(lessonHeard.status())
+    expect((await page.request.get(new URL(lessonHeard.url()).pathname)).status()).toBe(200)
+    await expect.poll(async () => page.evaluate(() => (window as unknown as { __juSpeech?: () => { lastSource: string; lastFallback: string } }).__juSpeech?.().lastSource)).toBe('clip')
+    const beforeLessonReplay = (await playedClips(page)).filter((url) => url.includes('/audio/el/money-')).length
+    await page.getByRole('button', { name: 'Hear it again' }).click()
+    await expect.poll(async () => (await playedClips(page)).filter((url) => url.includes('/audio/el/money-')).length).toBeGreaterThan(beforeLessonReplay)
+    const lessonReplay = (await playedClips(page)).filter((url) => url.includes('/audio/el/money-')).at(-1) || ''
+    expect((await page.request.get(new URL(lessonReplay, 'http://127.0.0.1:4173').pathname)).status()).toBe(200)
+
+    await login(page, 'dorian')
+    const promptClip = page.waitForResponse((r) => r.url().includes('/audio/el/prompt-which-has-more.mp3') && r.ok(), { timeout: 15000 })
+    await page.goto('/#/kinder/more')
+    await expect(page.locator('[data-activity="more"]')).toBeVisible()
+    const promptHeard = await promptClip
+    expect([200, 206]).toContain(promptHeard.status())
+    expect((await page.request.get(new URL(promptHeard.url()).pathname)).status()).toBe(200)
+    const beforePromptReplay = (await playedClips(page)).filter((url) => url.includes('/audio/el/prompt-which-has-more.mp3')).length
+    await page.getByRole('button', { name: 'Hear it again' }).click()
+    await expect.poll(async () => (await playedClips(page)).filter((url) => url.includes('/audio/el/prompt-which-has-more.mp3')).length).toBeGreaterThan(beforePromptReplay)
+    expect((await page.request.get('/audio/el/prompt-which-has-more.mp3')).status()).toBe(200)
+    await expect.poll(async () => page.evaluate(() => (window as unknown as { __juSpeech?: () => { lastSource: string; lastFallback: string } }).__juSpeech?.().lastSource)).toBe('clip')
+    expect(errors, errors.join('\n')).toEqual([])
   })
 
   test('hear and existing elevenlabs clips play instead of browser fallback', async ({ page }) => {
